@@ -5,6 +5,7 @@ import { Mail } from "lucide-react";
 import { auftragSpeichern } from "@/app/(cockpit)/auftraege/actions";
 import { AuftragDateien } from "@/components/auftrag/auftrag-dateien";
 import { AuftragFormular } from "@/components/auftrag/auftrag-formular";
+import { AuftragLoeschen } from "@/components/auftrag/auftrag-loeschen";
 import { PageHeader } from "@/components/page-header";
 import { centZuEingabe } from "@/lib/auftrag/geld";
 import { auftragNummer } from "@/lib/auftrag/status";
@@ -69,6 +70,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
         hinweis={hochgeladen > 0 ? `${hochgeladen === 1 ? "1 Datei" : `${hochgeladen} Dateien`} hochgeladen.` : undefined}
         fehler={typeof suche.fehler === "string" ? suche.fehler : undefined}
       />
+      <AuftragLoeschen id={a.id} titel={a.titel} />
     </>
   );
 }

@@ -142,3 +142,16 @@ export async function dateiEntfernen(form: FormData) {
   const datei = await prisma.auftragDatei.delete({ where: { id }, select: { auftragId: true } });
   revalidatePath(`/auftraege/${datei.auftragId}`);
 }
+
+/** Auftrag samt Dateien endgültig löschen (nach Rückfrage im Browser). Die verknüpfte Mail bleibt im Postfach. */
+export async function auftragLoeschen(form: FormData) {
+  await angemeldet();
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id < 1) throw new Error("Ungültiger Auftrag");
+  await prisma.auftrag.deleteMany({ where: { id } });
+  await deadlinesNachziehen();
+  revalidatePath("/auftraege");
+  revalidatePath("/ziele");
+  revalidatePath("/");
+  redirect("/auftraege");
+}

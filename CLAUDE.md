@@ -52,7 +52,7 @@ Dieses Repo enthält das interne Gravaix-Cockpit (Phase 1) und später den Onlin
 - Zugangsdaten nur in `.env` auf dem Server. Im Repo liegt nur `.env.example` ohne echte Werte. `.env` steht in `.gitignore`.
 - Kundendaten bleiben auf dem VPS in der EU (DSGVO)
 - Tägliches Backup von PostgreSQL und Radicale, Backups regelmäßig testen
-- Kleine Commits mit verständlicher Beschreibung, neue Features auf eigenem Branch, Merge nach Celianos Test
+- Kleine Commits mit verständlicher Beschreibung, neue Features auf eigenem Branch. Claude legt den Pull Request an und merged selbst, sobald Typecheck, Lint und Build fehlerfrei sind und Claude es getestet hat (Wunsch von Celiano, 12.12.2026). Celiano testet danach auf dem Server. Bei Änderungen an Server-Konfiguration, Datenlöschung, DNS oder Mailversand vorher fragen wie oben.
 
 ## Ordnerstruktur (Ziel)
 ```
