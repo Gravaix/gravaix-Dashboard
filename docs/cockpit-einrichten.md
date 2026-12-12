@@ -62,6 +62,8 @@ dann zweimal ein Passwort mit mindestens 12 Zeichen eingeben. Beim Tippen wird n
 4. **Notfall-Codes sichern** (Passwort-Manager) – sie werden nur einmal angezeigt
 5. Den 6-stelligen Code aus der App eingeben → fertig
 
+**Dein Code steckt in der App „Microsoft Authenticator“** auf dem iPhone (Eintrag „Gravaix Cockpit“).
+
 Ab jetzt: Login immer mit Passwort + Code. Mit „Diesem Gerät 30 Tage vertrauen“
 fragt das Cockpit auf deinem iPhone/Mac nur noch alle 30 Tage nach dem Code.
 

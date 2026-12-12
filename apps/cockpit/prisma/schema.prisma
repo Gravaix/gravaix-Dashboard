@@ -148,3 +148,22 @@ model AuftragDatei {
   @@index([auftragId])
   @@map("auftrag_datei")
 }
+
+// ---------------------------------------------------------------------------
+// Ziele: Umsatzplan pro Monat (aus dem Geschäftsplan, im Cockpit änderbar)
+
+/// Ein Monat im Umsatzplan. Das Jahresziel ist die Summe der zwölf Monate.
+model UmsatzMonat {
+  jahr          Int
+  /// 1 = Januar … 12 = Dezember
+  monat         Int
+  /// Umsatzziel netto in Cent
+  zielCent      Int     @default(0)
+  /// Umsatz außerhalb des Auftragsboards (z. B. Barverkauf auf dem Markt), netto in Cent, darf negativ sein
+  korrekturCent Int     @default(0)
+  notiz         String?
+  updatedAt     DateTime @updatedAt
+
+  @@id([jahr, monat])
+  @@map("umsatz_monat")
+}

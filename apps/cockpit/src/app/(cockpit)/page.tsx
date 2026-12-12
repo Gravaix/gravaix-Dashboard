@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarDays, ClipboardList, Mail, TimerReset } from "lucide-react";
+import { CalendarDays, ClipboardList, Mail, Target, TimerReset } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { Fortschritt } from "@/components/ziele/fortschritt";
+import { centZuEuroRund } from "@/lib/auftrag/geld";
 import { terminLink } from "@/components/kalender/ansichten";
 import { auftragNummer, SPALTEN } from "@/lib/auftrag/status";
 import { heuteTag } from "@/lib/auftrag/steuer";
@@ -12,6 +14,7 @@ import { berlinZuDate, heute, tagName, tagPlus, zeitVon } from "@/lib/kalender/z
 import { adresseKurz, kurzDatum, nachrichtLink } from "@/lib/mail/format";
 import { neueAnfragen } from "@/lib/mail/imap";
 import { cn } from "@/lib/utils";
+import { MONATE, prozent, stichtag, summe, umsatzJahr, zielBisHeute } from "@/lib/ziele/umsatz";
 
 // Übersicht: jede Karte lädt für sich (Mails brauchen etwas länger) – die anderen
 // erscheinen sofort, und fällt das Postfach oder der Kalender aus, bleibt der Rest sichtbar.
@@ -219,11 +222,46 @@ async function Deadlines() {
   );
 }
 
+async function Umsatz() {
+  const heute = stichtag();
+  const monate = await umsatzJahr(heute.jahr);
+  const monat = monate[heute.monat - 1];
+  const jahrIst = summe(monate, "istCent");
+  const jahrZiel = summe(monate, "zielCent");
+  const soll = zielBisHeute(monate, heute.jahr, heute);
+  const p = prozent(monat.istCent, monat.zielCent);
+  return (
+    <Karte titel={`Umsatz ${MONATE[heute.monat - 1]}`} icon={Target} zahl={centZuEuroRund(monat.istCent)} href="/ziele">
+      {monat.zielCent > 0 ? (
+        <>
+          <Fortschritt
+            ist={monat.istCent}
+            ziel={monat.zielCent}
+            soll={Math.round((monat.zielCent * heute.tag) / heute.tageImMonat)}
+            className="mt-1"
+          />
+          <p className="mt-2 text-xs text-muted-foreground">
+            {p} % von {centZuEuroRund(monat.zielCent)} · Jahr {centZuEuroRund(jahrIst)} von {centZuEuroRund(jahrZiel)}
+            {jahrIst < soll && <span className="font-medium text-destructive"> · {centZuEuroRund(soll - jahrIst)} hinter Plan</span>}
+          </p>
+        </>
+      ) : (
+        <Leer>Für {heute.jahr} ist noch kein Umsatzziel eingetragen – der Plan startet im Januar 2027.</Leer>
+      )}
+    </Karte>
+  );
+}
+
 export default function UebersichtPage() {
   return (
     <>
       <PageHeader title="Übersicht" description={tagName(heute(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} />
       <div className="grid gap-3 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <Suspense fallback={<Laedt titel="Umsatz" icon={Target} href="/ziele" />}>
+            <Umsatz />
+          </Suspense>
+        </div>
         <Suspense fallback={<Laedt titel="Neue Anfragen" icon={Mail} href="/mails" />}>
           <Anfragen />
         </Suspense>

@@ -50,6 +50,28 @@ Ein Schritt gilt erst als erledigt, wenn er auf dem Server läuft und Celiano ih
 - [ ] Antwortentwürfe vorschlagen, Versand nur nach Freigabe
 - [ ] Aus Anfrage-Mails Auftragsdaten vorausfüllen
 
+### 1.7 Ziele (Geschäftsplan KfW 2027–2029)
+- [ ] Umsatzziele pro Monat und Jahr aus dem Geschäftsplan (2027: 100.000 €, 2028: 150.000 €, 2029: 180.000 €), im Cockpit änderbar
+- [ ] Ist-Umsatz aus erledigten Aufträgen + Korrektur von Hand pro Monat, Diagramm Plan gegen Ist, Stand „vor/hinter Plan“
+- [ ] Frühwarnung: zwei Quartale in Folge unter 80 % des Plans
+- [ ] Umsatz-Karte auf der Übersicht
+- [ ] Kennzahlen aus dem Geschäftsplan: Anfragen, Auftragsquote, Neukunden, Wiederkehrquote, Materialquote (Plan 20 %), Marketingbudget
+- [ ] Umsatzquelle je Auftrag: Lasergrafics-Übernahme (Plan 60.000 €) / eigene Kunden (Plan 40.000 €)
+- [ ] Feste Termine: Beratungsraten Lasergrafics (je 7.500 € nach 6 und 12 Monaten), Zwischenauswertung Q2 2027, Tilgung ab 2029
+
+## Gravaix-Hub: Automatisierung (Planung Dezember 2026)
+Ziel: Das Cockpit erledigt Routinearbeit selbst, Celiano schaut drüber und gibt frei.
+Mails werden weiterhin nie ohne Celianos Klick versendet.
+- [ ] Worker-Container (Hintergrundjobs): Mails regelmäßig abholen, Liste „Rechnungen noch nicht in Lexware“
+- [ ] Datenschutz-Entscheidung für die KI (Claude direkt mit AVV oder über EU-Rechenzentrum Frankfurt), Datenschutzerklärung ergänzen
+- [ ] KI-Sortierung: Mails in die bestehenden Ordner, Anfragen erkennen, Auftrag vorausfüllen (Claude API mit Ausgabenlimit)
+- [ ] Antwortentwürfe zu Anfragen, Versand nur per Klick
+- [ ] Lexware Office (ab Januar 2027, Tarif XL mit Public API): Eingangsrechnungen automatisch als Beleg hochladen, Rechnungsumsatz ins Ziele-Dashboard
+- [ ] Lager: Rohmaterial, Verpackung, Ersatz- und Verschleißteile mit Mindestbestand und Nachbestell-Hinweis
+- [ ] Laserparameter-Datenbank: Material, Laser, Leistung, Geschwindigkeit, Frequenz, Fokus, Foto
+- [ ] Tagesbriefing jeden Morgen im Cockpit
+- [ ] Marketing: Besucherzahlen der Webseite, Content-Plan, Budget gegen Plan
+
 ## Phase 2: Webseite & Shop (`gravaix.de`, bisher Onepage)
 Webseite und Shop werden eine gemeinsame Next.js-Seite auf dem eigenen Server. Onepage läuft weiter, bis die neue Seite fertig ist, und wird erst danach gekündigt.
 - [ ] Inhalte der bisherigen Onepage-Seite übernehmen (Texte, Bilder, Leistungen, Kontakt), dabei auffrischen
