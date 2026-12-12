@@ -19,3 +19,8 @@ export function centZuEuro(cent: number) {
 export function centZuEingabe(cent: number | null) {
   return cent === null ? "" : (cent / 100).toFixed(2).replace(".", ",");
 }
+
+/** 830049 → „8.300 €“ (ohne Cent, für Übersichten) */
+export function centZuEuroRund(cent: number) {
+  return (cent / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+}
