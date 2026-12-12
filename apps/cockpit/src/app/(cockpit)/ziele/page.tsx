@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Pencil } from "lucide-react";
+import { AlertTriangle, CalendarClock, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Fortschritt } from "@/components/ziele/fortschritt";
 import { KennzahlenBlock } from "@/components/ziele/kennzahlen-block";
+import { TerminListe } from "@/components/ziele/termin-liste";
 import { UmsatzDiagramm } from "@/components/ziele/umsatz-diagramm";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
+import { heute as heuteTag } from "@/lib/kalender/zeit";
 import { cn } from "@/lib/utils";
 import { kennzahlenJahr } from "@/lib/ziele/kennzahlen";
+import { naechsteTermine } from "@/lib/ziele/termine";
 import {
   MONATE,
   MONATE_KURZ,
@@ -53,7 +56,14 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
   const gewaehlt = Number(params.jahr);
   const jahr = istJahr(gewaehlt) ? gewaehlt : heute.jahr;
 
-  const [monate, jahre, kennzahlen] = await Promise.all([umsatzJahr(jahr), planJahre(heute.jahr), kennzahlenJahr(jahr, heute)]);
+  const tag = heuteTag();
+  const [monate, jahre, kennzahlen, termine] = await Promise.all([
+    umsatzJahr(jahr),
+    planJahre(heute.jahr),
+    kennzahlenJahr(jahr, heute),
+    naechsteTermine(tag, 4),
+  ]);
+  const terminListe = [...termine.ueberfaellig, ...termine.kommend];
   if (!jahre.includes(jahr)) jahre.push(jahr);
 
   const istLaufend = jahr === heute.jahr;
@@ -165,6 +175,17 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
               </ul>
             </>
           )}
+        </Kachel>
+
+        <Kachel titel="Nächste Termine aus dem Plan" className="md:col-span-2">
+          {terminListe.length ? (
+            <TerminListe termine={terminListe} heute={tag} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Keine offenen Termine.</p>
+          )}
+          <Button variant="ghost" size="sm" className="self-start" nativeButton={false} render={<Link href="/ziele/termine" />}>
+            <CalendarClock /> Alle Termine & Meilensteine
+          </Button>
         </Kachel>
 
         <Kachel titel="Umsatz pro Monat" className="md:col-span-2">

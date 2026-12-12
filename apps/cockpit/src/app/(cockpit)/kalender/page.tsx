@@ -57,10 +57,11 @@ function zeitraum(ansicht: Ansicht, datum: string) {
 }
 
 /** „3-1“ → „Deadlines abgeglichen: 3 eingetragen, 1 entfernt.“ */
-function deadlineText(wert: string) {
+function deadlineText(wert: string, plan: unknown) {
   const [ein, raus] = wert.split("-").map(Number);
-  if (!ein && !raus) return "Deadlines abgeglichen – alles war schon aktuell.";
-  return `Deadlines abgeglichen: ${ein || 0} eingetragen/aktualisiert, ${raus || 0} entfernt.`;
+  const [pEin, pRaus] = typeof plan === "string" ? plan.split("-").map(Number) : [0, 0];
+  if (!ein && !raus && !pEin && !pRaus) return "Kalender abgeglichen – alles war schon aktuell.";
+  return `Kalender abgeglichen: ${(ein || 0) + (pEin || 0)} eingetragen/aktualisiert, ${(raus || 0) + (pRaus || 0)} entfernt (Deadlines und Plan-Termine).`;
 }
 
 export default async function KalenderPage({ searchParams }: PageProps<"/kalender">) {
@@ -102,7 +103,7 @@ export default async function KalenderPage({ searchParams }: PageProps<"/kalende
         <p className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm">{angelegt === 1 ? "1 Kalender" : `${angelegt} Kalender`} angelegt.</p>
       )}
       {typeof params.deadlines === "string" && (
-        <p className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm">{deadlineText(params.deadlines)}</p>
+        <p className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm">{deadlineText(params.deadlines, params.plan)}</p>
       )}
       {params.geloescht === "1" && <p className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm">Termin gelöscht.</p>}
       {typeof params.fehler === "string" && (
@@ -161,9 +162,9 @@ export default async function KalenderPage({ searchParams }: PageProps<"/kalende
         </ul>
         {fehlen.length === 0 && (
           <form action={deadlinesAktion}>
-            <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground" title="Läuft sonst automatisch bei jeder Änderung am Auftrag">
+            <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground" title="Deadlines und Plan-Termine – läuft sonst automatisch bei jeder Änderung">
               <RefreshCw />
-              Deadlines abgleichen
+              Kalender abgleichen
             </Button>
           </form>
         )}

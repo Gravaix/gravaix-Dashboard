@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { euroZuCent } from "@/lib/auftrag/geld";
 import { prisma } from "@/lib/db";
+import { istTag } from "@/lib/kalender/zeit";
 import { getSession } from "@/lib/session";
+import { istArt } from "@/lib/ziele/termin-arten";
+import { planTermineNachziehen } from "@/lib/ziele/termine";
 import { MONATE, istJahr } from "@/lib/ziele/umsatz";
 
 // Server-Aktionen sind per POST direkt erreichbar – daher hier selbst den Login prüfen.
@@ -57,4 +60,55 @@ export async function zieleSpeichern(_vorher: ZieleStand, form: FormData): Promi
   revalidatePath("/ziele");
   revalidatePath("/");
   redirect(`/ziele?jahr=${jahr}`);
+}
+
+// ---------- Termine & Meilensteine aus dem Geschäftsplan ----------
+
+function termineNeuLaden() {
+  revalidatePath("/ziele");
+  revalidatePath("/ziele/termine");
+  revalidatePath("/");
+}
+
+/** Plan-Termin anlegen (ohne id) oder ändern (mit id). */
+export async function terminSpeichern(_vorher: ZieleStand, form: FormData): Promise<ZieleStand> {
+  await angemeldet();
+  const id = Number(form.get("id")) || null;
+  const datum = String(form.get("datum") ?? "");
+  const titel = String(form.get("titel") ?? "").trim().slice(0, 120);
+  const art = form.get("art");
+  const betragCent = betrag(String(form.get("betrag") ?? ""), false);
+  const notiz = String(form.get("notiz") ?? "").trim().slice(0, 1000) || null;
+
+  if (!istTag(datum)) return { fehler: "Bitte ein Datum wählen." };
+  if (!titel) return { fehler: "Bitte einen Titel eintragen." };
+  if (!istArt(art)) return { fehler: "Bitte eine Art wählen." };
+  if (Number.isNaN(betragCent)) return { fehler: "Der Betrag sieht ungültig aus, z. B. 7.500 oder 844,00." };
+
+  const daten = { datum: new Date(`${datum}T00:00:00Z`), titel, art, betragCent: betragCent || null, notiz };
+  if (id) await prisma.planTermin.update({ where: { id }, data: daten });
+  else await prisma.planTermin.create({ data: daten });
+
+  await planTermineNachziehen();
+  termineNeuLaden();
+  redirect("/ziele/termine");
+}
+
+/** Termin abhaken (oder wieder öffnen) – erledigte verschwinden aus dem Kalender. */
+export async function terminErledigt(form: FormData) {
+  await angemeldet();
+  const id = Number(form.get("id"));
+  if (!id) return;
+  await prisma.planTermin.updateMany({ where: { id }, data: { erledigt: form.get("erledigt") !== "nein" } });
+  await planTermineNachziehen();
+  termineNeuLaden();
+}
+
+export async function terminLoeschen(form: FormData) {
+  await angemeldet();
+  const id = Number(form.get("id"));
+  if (id) await prisma.planTermin.deleteMany({ where: { id } });
+  await planTermineNachziehen();
+  termineNeuLaden();
+  redirect("/ziele/termine");
 }
