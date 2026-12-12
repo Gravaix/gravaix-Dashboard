@@ -47,6 +47,9 @@ export function AuftragKarte({ auftrag }: { auftrag: Auftrag }) {
         <span className="text-xs text-muted-foreground tabular-nums">{auftragNummer(auftrag.id)}</span>
         <span className="block text-sm font-medium break-words">{auftrag.titel}</span>
         <span className="block truncate text-sm text-muted-foreground">{auftrag.kunde}</span>
+        {auftrag.quelle === "LASERGRAFICS" && (
+          <span className="mt-0.5 inline-block rounded bg-brand/15 px-1.5 text-[11px] font-medium">Lasergrafics</span>
+        )}
         {(auftrag.menge || auftrag.produkt) && (
           <span className="block truncate text-xs text-muted-foreground">
             {[auftrag.menge && `${auftrag.menge.toLocaleString("de-DE")} ×`, auftrag.produkt].filter(Boolean).join(" ")}

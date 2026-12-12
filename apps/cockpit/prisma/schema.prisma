@@ -98,28 +98,39 @@ enum AuftragStatus {
   PRODUKTION
   VERSAND
   ERLEDIGT
+  /// Kunde hat abgesagt / Angebot nicht angenommen – nicht auf dem Board, zählt für die Auftragsquote
+  ABGESAGT
+}
+
+/// Woher der Auftrag kommt (Geschäftsplan 2027: 60 % Lasergrafics-Übernahme, 40 % eigene Kunden)
+enum AuftragQuelle {
+  EIGEN
+  LASERGRAFICS
 }
 
 model Auftrag {
-  id         Int            @id @default(autoincrement())
-  titel      String
-  kunde      String
-  kundeEmail String?
-  produkt    String?
-  menge      Int?
+  id           Int            @id @default(autoincrement())
+  titel        String
+  kunde        String
+  kundeEmail   String?
+  produkt      String?
+  menge        Int?
   /// Gravurtext, Schrift, Position, Farbe … (Freitext)
-  gravur     String?
+  gravur       String?
   /// Gesamtpreis netto in Cent (bis Ende 2026 = Endpreis, Kleinunternehmer §19 UStG)
-  preisCent  Int?
+  preisCent    Int?
   /// MwSt.-Satz in Prozent (19 oder 7). Leer = Kleinunternehmer (§19 UStG), keine MwSt.
-  mwstSatz   Int?
-  status     AuftragStatus  @default(ANFRAGE)
-  deadline   DateTime?      @db.Date
-  notizen    String?
-  erledigtAm DateTime?
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
-  dateien    AuftragDatei[]
+  mwstSatz     Int?
+  status       AuftragStatus  @default(ANFRAGE)
+  quelle       AuftragQuelle  @default(EIGEN)
+  /// Material- und Wareneinsatz netto in Cent (für die Materialquote, Plan 20 %)
+  materialCent Int?
+  deadline     DateTime?      @db.Date
+  notizen      String?
+  erledigtAm   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  dateien      AuftragDatei[]
 
   /// Verknüpfte Mail: Message-ID bleibt gleich, auch wenn die Mail verschoben wird
   mailMessageId String?
@@ -158,9 +169,11 @@ model UmsatzMonat {
   /// 1 = Januar … 12 = Dezember
   monat         Int
   /// Umsatzziel netto in Cent
-  zielCent      Int     @default(0)
+  zielCent      Int      @default(0)
   /// Umsatz außerhalb des Auftragsboards (z. B. Barverkauf auf dem Markt), netto in Cent, darf negativ sein
-  korrekturCent Int     @default(0)
+  korrekturCent Int      @default(0)
+  /// Ausgaben für Marketing/Werbung in diesem Monat, netto in Cent
+  marketingCent Int      @default(0)
   notiz         String?
   updatedAt     DateTime @updatedAt
 

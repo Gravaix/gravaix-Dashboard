@@ -23,6 +23,8 @@ const LEER: Omit<AuftragWerte, "steuer"> = {
   preis: "",
   deadline: "",
   status: "ANFRAGE",
+  quelle: "EIGEN",
+  material: "",
   notizen: "",
 };
 
@@ -66,6 +68,8 @@ export default async function NeuerAuftragPage({ searchParams }: PageProps<"/auf
     titel: mail.betreff.replace(/^(\s*(re|aw|wg|fw|fwd)\s*:\s*)+/i, "").slice(0, 200),
     kunde: kunde.name || kunde.adresse || "",
     kundeEmail: kunde.adresse ?? "",
+    // Mails aus dem Ordner „5 Lasergrafics Übernahme“ gehören zur Übernahme
+    quelle: /lasergrafics/i.test(pfad) ? "LASERGRAFICS" : "EIGEN",
     notizen: `Aus Mail vom ${langDatum(mail.datum)}:\n\n${text}`.trim(),
   };
   const auftragMail: AuftragMail = { ordner: pfad, uid, betreff: mail.betreff, anhaenge: mail.anhaenge };

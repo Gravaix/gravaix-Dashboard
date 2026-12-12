@@ -61,6 +61,8 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
           steuer: satzZuText(a.mwstSatz),
           deadline: a.deadline ? a.deadline.toISOString().slice(0, 10) : "",
           status: a.status,
+          quelle: a.quelle,
+          material: centZuEingabe(a.materialCent),
           notizen: a.notizen ?? "",
         }}
       />

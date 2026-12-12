@@ -1,4 +1,4 @@
-import type { AuftragStatus } from "@/generated/prisma/client";
+import type { AuftragQuelle, AuftragStatus } from "@/generated/prisma/client";
 
 // Die Spalten des Boards, in dieser Reihenfolge.
 export const SPALTEN: { status: AuftragStatus; name: string }[] = [
@@ -9,15 +9,31 @@ export const SPALTEN: { status: AuftragStatus; name: string }[] = [
   { status: "ERLEDIGT", name: "Erledigt" },
 ];
 
-export const STATUS_WERTE = SPALTEN.map((s) => s.status);
+/** „Abgesagt“ ist keine Spalte auf dem Board, aber im Formular wählbar. */
+export const ABGESAGT = { status: "ABGESAGT", name: "Abgesagt" } as const;
+export const STATUS_AUSWAHL: { status: AuftragStatus; name: string }[] = [...SPALTEN, ABGESAGT];
+export const STATUS_WERTE = STATUS_AUSWAHL.map((s) => s.status);
+
+/** Abgeschlossen: weder auf dem Board als offen noch mit Deadline im Kalender. */
+export const ABGESCHLOSSEN: AuftragStatus[] = ["ERLEDIGT", "ABGESAGT"];
 
 export function statusName(status: AuftragStatus) {
-  return SPALTEN.find((s) => s.status === status)?.name ?? status;
+  return STATUS_AUSWAHL.find((s) => s.status === status)?.name ?? status;
+}
+
+export const QUELLEN: { wert: AuftragQuelle; name: string }[] = [
+  { wert: "EIGEN", name: "Eigene Kunden" },
+  { wert: "LASERGRAFICS", name: "Lasergrafics-Übernahme" },
+];
+
+export function istQuelle(wert: unknown): wert is AuftragQuelle {
+  return QUELLEN.some((q) => q.wert === wert);
 }
 
 /** Nächste bzw. vorige Spalte, oder undefined am Rand. */
 export function nachbar(status: AuftragStatus, schritt: 1 | -1) {
-  return SPALTEN[STATUS_WERTE.indexOf(status) + schritt]?.status;
+  const i = SPALTEN.findIndex((s) => s.status === status);
+  return i < 0 ? undefined : SPALTEN[i + schritt]?.status;
 }
 
 /** „A-0007“ – kurze Nummer zum Nennen am Telefon oder im Betreff. */

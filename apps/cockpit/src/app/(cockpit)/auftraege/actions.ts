@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AuftragStatus } from "@/generated/prisma/client";
 import { euroZuCent } from "@/lib/auftrag/geld";
-import { STATUS_WERTE } from "@/lib/auftrag/status";
+import { istQuelle, STATUS_WERTE } from "@/lib/auftrag/status";
 import { satzAusText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
 import { deadlinesNachziehen } from "@/lib/kalender/deadlines";
@@ -39,6 +39,8 @@ function felder(form: FormData) {
   const deadlineText = text("deadline", 10);
   const deadline = /^\d{4}-\d{2}-\d{2}$/.test(deadlineText) ? new Date(`${deadlineText}T00:00:00Z`) : null;
   const status = form.get("status");
+  const quelle = form.get("quelle") ?? "EIGEN";
+  const materialCent = euroZuCent(text("material", 20));
 
   if (!titel) return { fehler: "Bitte einen Titel eingeben, z. B. „50 Kugelschreiber mit Logo“." };
   if (!kunde) return { fehler: "Bitte den Kunden eingeben." };
@@ -48,9 +50,11 @@ function felder(form: FormData) {
   if (mwstSatz === undefined) return { fehler: "Unbekannter MwSt.-Satz." };
   if (deadlineText && !deadline) return { fehler: "Das Datum ist ungültig." };
   if (status !== null && !istStatus(status)) return { fehler: "Unbekannter Status." };
+  if (!istQuelle(quelle)) return { fehler: "Unbekannte Quelle." };
+  if (Number.isNaN(materialCent) || (materialCent !== null && materialCent > 100_000_000)) return { fehler: "Die Materialkosten sehen ungültig aus, z. B. 35,00." };
 
   return {
-    daten: { titel, kunde, kundeEmail, produkt, menge, gravur, preisCent, mwstSatz, notizen, deadline, ...(status ? { status } : {}) },
+    daten: { titel, kunde, kundeEmail, produkt, menge, gravur, preisCent, mwstSatz, quelle, materialCent, notizen, deadline, ...(status ? { status } : {}) },
   };
 }
 

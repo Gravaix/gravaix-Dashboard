@@ -72,11 +72,11 @@ export default async function MailsPage({ searchParams }: PageProps<"/mails">) {
               Suchen
             </Button>
             {suche && (
-              <Button variant="ghost" className="h-10" aria-label="Suche aufheben" render={<Link href={mailLink(pfad)} />}>
+              <Button variant="ghost" className="h-10" aria-label="Suche aufheben" nativeButton={false} render={<Link href={mailLink(pfad)} />}>
                 <X />
               </Button>
             )}
-            <Button className="h-10" aria-label="Neue Mail" render={<Link href="/mails/neu" />}>
+            <Button className="h-10" aria-label="Neue Mail" nativeButton={false} render={<Link href="/mails/neu" />}>
               <PenLine />
               <span className="hidden sm:inline">Neue Mail</span>
             </Button>
@@ -114,7 +114,7 @@ export default async function MailsPage({ searchParams }: PageProps<"/mails">) {
           {seiten > 1 && (
             <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
               {seite > 1 ? (
-                <Button variant="outline" size="sm" render={<Link href={mailLink(pfad, { ...extra, seite: seite - 1 })} />}>
+                <Button variant="outline" size="sm" nativeButton={false} render={<Link href={mailLink(pfad, { ...extra, seite: seite - 1 })} />}>
                   Neuere
                 </Button>
               ) : (
@@ -124,7 +124,7 @@ export default async function MailsPage({ searchParams }: PageProps<"/mails">) {
                 Seite {seite} von {seiten}
               </span>
               {seite < seiten ? (
-                <Button variant="outline" size="sm" render={<Link href={mailLink(pfad, { ...extra, seite: seite + 1 })} />}>
+                <Button variant="outline" size="sm" nativeButton={false} render={<Link href={mailLink(pfad, { ...extra, seite: seite + 1 })} />}>
                   Ältere
                 </Button>
               ) : (

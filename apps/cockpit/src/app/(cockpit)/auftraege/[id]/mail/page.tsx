@@ -44,7 +44,7 @@ export default async function AuftragMailPage({ params }: PageProps<"/auftraege/
         Die Mail zu {auftragNummer(id)} liegt in keinem Ordner des Postfachs mehr – vielleicht wurde sie in Outlook oder am
         iPhone gelöscht. Der Auftrag selbst ist davon nicht betroffen.
       </p>
-      <Button variant="outline" render={<Link href={`/auftraege/${id}`} />}>
+      <Button variant="outline" nativeButton={false} render={<Link href={`/auftraege/${id}`} />}>
         Zurück zum Auftrag
       </Button>
     </>

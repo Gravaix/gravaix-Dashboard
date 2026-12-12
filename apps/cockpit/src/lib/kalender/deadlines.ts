@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import ICAL from "ical.js";
-import { auftragNummer, statusName } from "@/lib/auftrag/status";
+import { ABGESCHLOSSEN, auftragNummer, statusName } from "@/lib/auftrag/status";
 import { finde, verbinden } from "@/lib/kalender/caldav";
 import { KALENDER } from "@/lib/kalender/liste";
 import { tagPlus } from "@/lib/kalender/zeit";
@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 // Deadlines aus dem Auftragsboard als ganztägige Termine im Kalender „Aufträge“.
 // Das Cockpit verwaltet nur seine eigenen Dateien („gravaix-auftrag-<id>.ics“) –
 // Termine, die Celiano selbst in „Aufträge“ einträgt, bleiben unangetastet.
-// Erledigte Aufträge und Aufträge ohne Deadline verschwinden aus dem Kalender.
+// Erledigte und abgesagte Aufträge und Aufträge ohne Deadline verschwinden aus dem Kalender.
 
 const PRAEFIX = "gravaix-auftrag-";
 
@@ -88,7 +88,7 @@ export async function deadlinesAbgleichen() {
 
   const auftraege: AuftragKurz[] = (
     await prisma.auftrag.findMany({
-      where: { deadline: { not: null }, status: { not: "ERLEDIGT" } },
+      where: { deadline: { not: null }, status: { notIn: ABGESCHLOSSEN } },
       select: { id: true, titel: true, kunde: true, produkt: true, menge: true, status: true, deadline: true },
     })
   ).map((a) => ({ ...a, deadline: a.deadline! }));

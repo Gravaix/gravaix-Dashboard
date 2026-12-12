@@ -62,19 +62,19 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
   return (
     <article className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" render={<Link href={mailLink(pfad, suche ? { suche } : {})} />}>
+        <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={mailLink(pfad, suche ? { suche } : {})} />}>
           <ArrowLeft />
           Zurück
         </Button>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" render={<Link href={`/mails/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}>
+          <Button size="sm" nativeButton={false} render={<Link href={`/mails/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}>
             <Reply />
             Antworten
           </Button>
           <Button
             variant="outline"
             size="sm"
-            render={<Link href={`/mails/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid), art: "allen" })}`} />}
+            nativeButton={false} render={<Link href={`/mails/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid), art: "allen" })}`} />}
           >
             <ReplyAll />
             Allen antworten
@@ -82,7 +82,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
           <Button
             variant="outline"
             size="sm"
-            render={<Link href={`/auftraege/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}
+            nativeButton={false} render={<Link href={`/auftraege/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}
           >
             <ClipboardPlus />
             Auftrag anlegen
@@ -90,7 +90,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
           <Button
             variant="outline"
             size="sm"
-            render={<Link href={`/kalender/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}
+            nativeButton={false} render={<Link href={`/kalender/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}
           >
             <CalendarPlus />
             Termin anlegen
@@ -147,7 +147,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
             <ImageOff className="size-4" />
             Bilder von außen sind blockiert (Schutz vor Tracking).
           </span>
-          <Button variant="outline" size="sm" render={<Link href={nachrichtLink(pfad, uid, { bilder: "1", ...(suche ? { suche } : {}) })} />}>
+          <Button variant="outline" size="sm" nativeButton={false} render={<Link href={nachrichtLink(pfad, uid, { bilder: "1", ...(suche ? { suche } : {}) })} />}>
             Bilder laden
           </Button>
         </div>

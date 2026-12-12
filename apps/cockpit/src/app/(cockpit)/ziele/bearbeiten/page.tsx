@@ -26,6 +26,7 @@ export default async function ZieleBearbeitenPage({ searchParams }: PageProps<"/
       monat: i + 1,
       ziel: p?.zielCent ? centZuEingabe(p.zielCent) : "",
       korrektur: korrekturText(p?.korrekturCent ?? 0),
+      marketing: p?.marketingCent ? centZuEingabe(p.marketingCent) : "",
       notiz: p?.notiz ?? "",
     };
   });
@@ -34,7 +35,7 @@ export default async function ZieleBearbeitenPage({ searchParams }: PageProps<"/
     <>
       <PageHeader
         title={`Ziele ${jahr}`}
-        description="Umsatzziel pro Monat (netto). Korrektur = Umsatz, der nicht im Auftragsboard steht, z. B. Barverkauf auf dem Markt – mit Minus auch zum Abziehen."
+        description="Umsatzziel pro Monat (netto). Korrektur = Umsatz, der nicht im Auftragsboard steht, z. B. Barverkauf auf dem Markt – mit Minus auch zum Abziehen. Marketing = Ausgaben für Werbung im Monat (netto)."
       />
       <ZieleFormular aktion={zieleSpeichern} jahr={jahr} zeilen={zeilen} />
     </>
