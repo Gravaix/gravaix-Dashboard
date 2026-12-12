@@ -57,7 +57,7 @@ Ein Schritt gilt erst als erledigt, wenn er auf dem Server läuft und Celiano ih
 - [ ] Umsatz-Karte auf der Übersicht
 - [ ] Kennzahlen aus dem Geschäftsplan: Anfragen, Auftragsquote, Neukunden, Wiederkehrquote, Materialquote (Plan 20 %), Marketingbudget
 - [ ] Umsatzquelle je Auftrag: Lasergrafics-Übernahme (Plan 60.000 €) / eigene Kunden (Plan 40.000 €)
-- [ ] Feste Termine: Beratungsraten Lasergrafics (je 7.500 € nach 6 und 12 Monaten), Zwischenauswertung Q2 2027, Tilgung ab 2029
+- [ ] Feste Termine aus dem Plan (Liste unter Ziele → Termine, automatisch im Kalender „Termine“ mit Erinnerung): Kaufpreis und Beratungsraten Lasergrafics, Zwischenauswertung Q2 2027, Planumsatz-Meilensteine, Tilgung ab 2029
 
 ## Gravaix-Hub: Automatisierung (Planung Dezember 2026)
 Ziel: Das Cockpit erledigt Routinearbeit selbst, Celiano schaut drüber und gibt frei.

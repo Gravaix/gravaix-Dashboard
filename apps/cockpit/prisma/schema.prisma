@@ -180,3 +180,27 @@ model UmsatzMonat {
   @@id([jahr, monat])
   @@map("umsatz_monat")
 }
+
+/// Art eines Termins aus dem Geschäftsplan
+enum PlanTerminArt {
+  ZAHLUNG
+  MEILENSTEIN
+  ERINNERUNG
+}
+
+/// Feste Termine aus dem Geschäftsplan (Zahlungen, Meilensteine). Erscheinen auch im Kalender „Termine“.
+model PlanTermin {
+  id         Int           @id @default(autoincrement())
+  datum      DateTime      @db.Date
+  titel      String
+  art        PlanTerminArt @default(ERINNERUNG)
+  /// Betrag netto in Cent (bei Zahlungen)
+  betragCent Int?
+  notiz      String?
+  erledigt   Boolean       @default(false)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([datum])
+  @@map("plan_termin")
+}

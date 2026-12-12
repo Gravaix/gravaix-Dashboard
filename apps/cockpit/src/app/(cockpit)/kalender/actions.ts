@@ -17,6 +17,7 @@ import {
 } from "@/lib/kalender/termine";
 import { istTag, istZeit } from "@/lib/kalender/zeit";
 import { getSession } from "@/lib/session";
+import { planTermineAbgleichen, planTermineNachziehen } from "@/lib/ziele/termine";
 
 // Server-Aktionen sind per POST direkt erreichbar – daher hier selbst den Login prüfen.
 async function angemeldet() {
@@ -30,7 +31,7 @@ export async function kalenderAnlegen() {
   let ziel: string;
   try {
     const angelegt = await kalenderEinrichten();
-    if (angelegt.length) await deadlinesNachziehen();
+    if (angelegt.length) await Promise.all([deadlinesNachziehen(), planTermineNachziehen()]);
     ziel = `/kalender?${new URLSearchParams({ angelegt: String(angelegt.length) })}`;
   } catch (fehler) {
     ziel = `/kalender?${new URLSearchParams({ fehler: fehler instanceof Error ? fehler.message.slice(0, 300) : "Unbekannter Fehler" })}`;
@@ -39,15 +40,17 @@ export async function kalenderAnlegen() {
   redirect(ziel);
 }
 
-/** Deadlines aus dem Auftragsboard jetzt in den Kalender „Aufträge“ übernehmen (läuft sonst bei jeder Auftragsänderung). */
+/** Deadlines (Kalender „Aufträge“) und Plan-Termine (Kalender „Termine“) jetzt abgleichen – läuft sonst bei jeder Änderung. */
 export async function deadlinesAktion() {
   await angemeldet();
   let ergebnis: Record<string, string>;
   try {
     const r = await deadlinesAbgleichen();
-    ergebnis = r.fehlt
-      ? { fehler: "Der Kalender „Aufträge“ fehlt – bitte erst anlegen." }
-      : { deadlines: `${r.eingetragen}-${r.entfernt}` };
+    const p = await planTermineAbgleichen();
+    ergebnis =
+      r.fehlt || p.fehlt
+        ? { fehler: `Der Kalender „${r.fehlt ? "Aufträge" : "Termine"}“ fehlt – bitte erst anlegen.` }
+        : { deadlines: `${r.eingetragen}-${r.entfernt}`, plan: `${p.eingetragen}-${p.entfernt}` };
   } catch (fehler) {
     ergebnis = { fehler: fehler instanceof Error ? fehler.message.slice(0, 300) : "Unbekannter Fehler" };
   }
