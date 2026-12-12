@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Fortschritt } from "@/components/ziele/fortschritt";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
 import { terminLink } from "@/components/kalender/ansichten";
-import { auftragNummer, SPALTEN } from "@/lib/auftrag/status";
+import { ABGESCHLOSSEN, auftragNummer, SPALTEN } from "@/lib/auftrag/status";
 import { heuteTag } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
 import { kalenderInfo } from "@/lib/kalender/liste";
@@ -108,7 +108,7 @@ async function Anfragen() {
 }
 
 async function OffeneAuftraege() {
-  const gruppen = await prisma.auftrag.groupBy({ by: ["status"], where: { status: { not: "ERLEDIGT" } }, _count: true });
+  const gruppen = await prisma.auftrag.groupBy({ by: ["status"], where: { status: { notIn: ABGESCHLOSSEN } }, _count: true });
   const anzahl = (status: string) => gruppen.find((g) => g.status === status)?._count ?? 0;
   const gesamt = gruppen.reduce((summe, g) => summe + g._count, 0);
   return (
@@ -187,7 +187,7 @@ function faellig(tag: string, jetzt: string) {
 async function Deadlines() {
   const jetzt = heuteTag();
   const auftraege = await prisma.auftrag.findMany({
-    where: { status: { not: "ERLEDIGT" }, deadline: { lte: new Date(`${tagPlus(jetzt, 7)}T00:00:00Z`) } },
+    where: { status: { notIn: ABGESCHLOSSEN }, deadline: { lte: new Date(`${tagPlus(jetzt, 7)}T00:00:00Z`) } },
     orderBy: [{ deadline: "asc" }, { id: "asc" }],
     select: { id: true, titel: true, kunde: true, deadline: true },
   });

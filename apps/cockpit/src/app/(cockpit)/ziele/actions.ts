@@ -37,10 +37,12 @@ export async function zieleSpeichern(_vorher: ZieleStand, form: FormData): Promi
   for (let monat = 1; monat <= 12; monat++) {
     const zielCent = betrag(String(form.get(`ziel-${monat}`) ?? ""), false);
     const korrekturCent = betrag(String(form.get(`korrektur-${monat}`) ?? ""), true);
+    const marketingCent = betrag(String(form.get(`marketing-${monat}`) ?? ""), false);
     const notiz = String(form.get(`notiz-${monat}`) ?? "").trim().slice(0, 300) || null;
     if (Number.isNaN(zielCent)) return { fehler: `${MONATE[monat - 1]}: Das Ziel sieht ungültig aus, z. B. 8.000 oder 8000,00.` };
     if (Number.isNaN(korrekturCent)) return { fehler: `${MONATE[monat - 1]}: Die Korrektur sieht ungültig aus, z. B. 250 oder -120,50.` };
-    zeilen.push({ jahr, monat, zielCent, korrekturCent, notiz });
+    if (Number.isNaN(marketingCent)) return { fehler: `${MONATE[monat - 1]}: Die Marketing-Ausgaben sehen ungültig aus, z. B. 250.` };
+    zeilen.push({ jahr, monat, zielCent, korrekturCent, marketingCent, notiz });
   }
 
   await prisma.$transaction(
@@ -48,7 +50,7 @@ export async function zieleSpeichern(_vorher: ZieleStand, form: FormData): Promi
       prisma.umsatzMonat.upsert({
         where: { jahr_monat: { jahr: z.jahr, monat: z.monat } },
         create: z,
-        update: { zielCent: z.zielCent, korrekturCent: z.korrekturCent, notiz: z.notiz },
+        update: { zielCent: z.zielCent, korrekturCent: z.korrekturCent, marketingCent: z.marketingCent, notiz: z.notiz },
       }),
     ),
   );

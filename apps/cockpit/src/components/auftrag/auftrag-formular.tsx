@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { centZuEuro, euroZuCent } from "@/lib/auftrag/geld";
-import { SPALTEN } from "@/lib/auftrag/status";
+import { QUELLEN, STATUS_AUSWAHL } from "@/lib/auftrag/status";
 import { KLEINUNTERNEHMER_BIS, STEUER_OPTIONEN, heuteTag, preisRechnung, satzAusText, satzZuText, standardSatz } from "@/lib/auftrag/steuer";
 import { groesse } from "@/lib/mail/format";
 import type { Anhang } from "@/lib/mail/imap";
@@ -25,6 +25,8 @@ export type AuftragWerte = {
   steuer: string; // "" = Kleinunternehmer, sonst Satz in Prozent
   deadline: string; // JJJJ-MM-TT oder leer
   status: string;
+  quelle: string; // "EIGEN" | "LASERGRAFICS"
+  material: string; // Materialkosten netto, „35,00“ oder leer
   notizen: string;
 };
 
@@ -183,12 +185,28 @@ export function AuftragFormular({
         <div className="grid gap-1.5">
           <Label htmlFor="status">Status</Label>
           <select id="status" name="status" defaultValue={werte.status} className="h-10 rounded-lg border bg-background px-3 text-sm">
-            {SPALTEN.map((s) => (
+            {STATUS_AUSWAHL.map((s) => (
               <option key={s.status} value={s.status}>
                 {s.name}
               </option>
             ))}
           </select>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="quelle">Quelle</Label>
+          <select id="quelle" name="quelle" defaultValue={werte.quelle} className="h-10 rounded-lg border bg-background px-3 text-sm">
+            {QUELLEN.map((q) => (
+              <option key={q.wert} value={q.wert}>
+                {q.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="material">Materialkosten (netto, €)</Label>
+          <Input id="material" name="material" inputMode="decimal" defaultValue={werte.material} className={FELD} placeholder="z. B. 35,00" />
         </div>
       </div>
       <div className="grid gap-1.5">
@@ -238,7 +256,7 @@ export function AuftragFormular({
         <Button type="submit" disabled={laeuft}>
           {laeuft ? "Speichert …" : knopf}
         </Button>
-        <Button type="button" variant="ghost" render={<Link href="/auftraege" />}>
+        <Button type="button" variant="ghost" nativeButton={false} render={<Link href="/auftraege" />}>
           Abbrechen
         </Button>
       </div>

@@ -67,7 +67,7 @@ export default async function NeueMailPage({ searchParams }: PageProps<"/mails/n
   return (
     <>
       <div className="mb-2">
-        <Button variant="ghost" size="sm" render={<Link href={nachrichtLink(pfad, uid)} />}>
+        <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={nachrichtLink(pfad, uid)} />}>
           <ArrowLeft />
           Zurück zur Mail
         </Button>

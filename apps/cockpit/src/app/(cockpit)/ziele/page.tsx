@@ -4,9 +4,11 @@ import { AlertTriangle, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Fortschritt } from "@/components/ziele/fortschritt";
+import { KennzahlenBlock } from "@/components/ziele/kennzahlen-block";
 import { UmsatzDiagramm } from "@/components/ziele/umsatz-diagramm";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
 import { cn } from "@/lib/utils";
+import { kennzahlenJahr } from "@/lib/ziele/kennzahlen";
 import {
   MONATE,
   MONATE_KURZ,
@@ -51,7 +53,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
   const gewaehlt = Number(params.jahr);
   const jahr = istJahr(gewaehlt) ? gewaehlt : heute.jahr;
 
-  const [monate, jahre] = await Promise.all([umsatzJahr(jahr), planJahre(heute.jahr)]);
+  const [monate, jahre, kennzahlen] = await Promise.all([umsatzJahr(jahr), planJahre(heute.jahr), kennzahlenJahr(jahr, heute)]);
   if (!jahre.includes(jahr)) jahre.push(jahr);
 
   const istLaufend = jahr === heute.jahr;
@@ -176,6 +178,14 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
               zukunft: jahr > heute.jahr || (istLaufend && m.monat > heute.monat),
             }))}
           />
+        </Kachel>
+
+        <Kachel titel={`Kennzahlen ${jahr}`} className="md:col-span-2">
+          <KennzahlenBlock k={kennzahlen} />
+          <p className="text-xs text-muted-foreground">
+            Aus dem Auftragsboard: Anfragen und Quote nach Anlagedatum, Umsatz nach Erledigt-Datum. Für Quote, Quelle und Materialquote beim
+            Auftrag Status „Abgesagt“, Quelle und Materialkosten pflegen.
+          </p>
         </Kachel>
 
         <Kachel titel="Monate im Detail" className="md:col-span-2">
