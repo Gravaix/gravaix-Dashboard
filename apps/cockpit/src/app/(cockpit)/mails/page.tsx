@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Flag, Info, Paperclip, PenLine, Receipt, Reply, Search, X } from "lucide-react";
+import { Flag, Info, Paperclip, PenLine, Receipt, Reply, Wand2, Search, X } from "lucide-react";
 import { GesendetHinweis } from "@/components/mail/gesendet-hinweis";
 import { MailFehler } from "@/components/mail/mail-fehler";
 import { VerschobenHinweis } from "@/components/mail/verschoben-hinweis";
@@ -46,12 +46,23 @@ export default async function MailsPage({ searchParams }: PageProps<"/mails">) {
       />
       <div className="mb-4 md:hidden">
         <OrdnerAuswahl ordner={ordner} aktiv={pfad} />
+        <div className="mt-2 flex gap-4 text-sm text-muted-foreground">
+          <Link href="/belege" className="flex items-center gap-1.5 hover:text-foreground">
+            <Receipt className="size-4" /> Belege
+          </Link>
+          <Link href="/mails/regeln" className="flex items-center gap-1.5 hover:text-foreground">
+            <Wand2 className="size-4" /> Mail-Regeln
+          </Link>
+        </div>
       </div>
       <div className="grid gap-6 md:grid-cols-[14rem_1fr]">
         <aside className="hidden md:block">
           <OrdnerListe ordner={ordner} aktiv={pfad} />
           <Link href="/belege" className="mt-4 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
             <Receipt className="size-4" /> Belege für Lexware
+          </Link>
+          <Link href="/mails/regeln" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Wand2 className="size-4" /> Mail-Regeln
           </Link>
         </aside>
         <section className="min-w-0">

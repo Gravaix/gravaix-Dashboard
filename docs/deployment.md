@@ -52,8 +52,10 @@ Neben dem Cockpit läuft ein zweiter Container `worker` (gleiches Programm, ohne
 Er sucht alle 10 Minuten im Postfach nach Rechnungs-PDFs (Ordner „4 Rechnungen“ und
 Rechnungen im Posteingang) und gleicht alle 6 Stunden die Kalender ab. Jeden Morgen
 ab 6 Uhr schreibt er einen Eintrag „Gravaix heute“ (was heute zu tun ist) in den
-Kalender „Termine“, mit Erinnerung um 7:30 Uhr. Das Postfach wird dabei **nur
-gelesen** – der Worker hat keine Zugangsdaten zum Senden.
+Kalender „Termine“, mit Erinnerung um 7:30 Uhr. Außerdem sortiert er alle 10 Minuten
+den Posteingang nach den Mail-Regeln, die du übernommen hast (siehe `docs/mails.md`).
+Mails werden dabei **nie gelöscht und nie gesendet** – der Worker hat keine
+Zugangsdaten zum Senden.
 
 Ob er läuft, steht im Cockpit unter **Belege für Lexware** (unten „Hintergrund-Worker“).
 Auf dem Server (im Ordner `~/gravaix/infra`):

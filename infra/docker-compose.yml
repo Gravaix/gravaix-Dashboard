@@ -42,7 +42,8 @@ services:
 
   # Hintergrundjobs (Rechnungs-PDFs für Lexware finden, Kalender nachziehen).
   # Gleiches Image wie das Cockpit, aber ohne Webseite. Bekommt bewusst KEINE
-  # SMTP-Daten: der Worker kann Mails nur lesen, nie versenden.
+  # SMTP-Daten: der Worker kann Mails lesen und nach übernommenen Regeln in Ordner
+  # verschieben, aber nie versenden und nie löschen.
   # Log ansehen (auf dem Server, im Ordner infra):  docker compose logs --tail 50 worker
   worker:
     build: ../apps/cockpit
