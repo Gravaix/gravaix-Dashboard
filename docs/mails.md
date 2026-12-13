@@ -89,24 +89,67 @@ Unter **Mails → Mail-Regeln** (in der Seitenleiste, am Handy unter der Ordner-
 3. **Sortieren:** Alle 10 Minuten verschiebt der Worker neue Mails aus dem Posteingang
    nach den übernommenen Regeln – auch in Apple Mail und am iPhone sichtbar.
    Mails mit **Fähnchen** bleiben immer im Posteingang. Ungelesen bleibt ungelesen.
-4. **Zurücknehmen:** Unter „Zuletzt einsortiert“ holt „Rückgängig“ eine Mail zurück in
-   den Posteingang. Diese Mail wird danach nicht wieder verschoben.
+4. **Zurücknehmen:** Unter „Zuletzt einsortiert“ holt „Rückgängig“ eine Mail dorthin
+   zurück, wo sie vorher lag. Diese Mail wird danach nicht wieder verschoben.
 
 Eigene Regeln gehen auch: nach Domain („trotec.de“), genauer Adresse oder Text im
 Betreff („Versandbestätigung“). Gelöscht wird nie etwas.
 
-### Welcher Ordner wofür (Vorschlag)
+### In welcher Reihenfolge sortiert wird
+
+Für jede neue Mail im Posteingang, alle 10 Minuten:
+
+1. **Bleibt liegen:** Mails mit Fähnchen, eigene Mails und Mails, die du mit
+   „Rückgängig“ zurückgeholt hast.
+2. **Rechnung?** PDF-Anhang und im Betreff oder Dateinamen ein Wort wie Rechnung,
+   Invoice, Factura, Beleg, Quittung → **4 Rechnungen & Belege**. Das gilt auch für
+   Lieferanten: Die Rechnung von Makito landet bei den Rechnungen, nicht bei Makito.
+3. **Regel?** Übernommene Regeln (Adresse vor Domain vor Betreff) → ihr Ordner.
+4. **Newsletter?** Massenmails mit Abmelde-Link → **7 Werbung & Newsletter**.
+5. Sonst bleibt die Mail im Posteingang.
+
+Danach prüft die KI (wenn eingerichtet) neue Mails: Erkannte **Kundenanfragen**
+wandern nach **1 Kunden & Anfragen**.
+
+Zur Sicherheit sucht „Belege für Lexware“ auch in **2 Lieferanten** (mit Makito)
+nach Rechnungen. Eine Rechnung, die doch dort liegt, geht also nicht verloren.
+
+### Aufräumen & Ordner (einmalig)
+
+Unter **Mails → Mail-Regeln → „Aufräumen & Ordner“**:
+
+1. **Ordner einrichten:** benennt „4 Rechnungen“ in „4 Rechnungen & Belege“ und
+   „7 Werbung & Akquise“ in „7 Werbung & Newsletter“ um, legt **2 Lieferanten/Makito**
+   an und eine Regel „alles von Makito → Makito“. Regeln und Belege ziehen mit.
+2. **Vorschau anzeigen:** zeigt genau, welche Mails aus Posteingang und
+   „2 Lieferanten“ wohin wandern würden, und warum.
+3. **Jetzt aufräumen:** verschiebt sie. Unten steht jeder Lauf mit
+   **„Ganzen Lauf rückgängig“**, das legt alle Mails dorthin zurück, wo sie waren.
+
+### Fähnchen und Ansichten
+
+- **Fähnchen:** In der Mail oben rechts Rot, Gelb oder Grün anklicken (nochmal
+  klicken oder durchgestrichenes Fähnchen = entfernen). Die Farben erscheinen auch
+  in Apple Mail und am iPhone. Mails mit Fähnchen sortiert der Worker nie weg.
+- **Markiert:** alle Mails mit Fähnchen aus allen Ordnern auf einen Blick.
+- **Unbeantwortet:** Kundenmails in „1 Kunden & Anfragen“ (letzte 60 Tage), auf die
+  du noch nicht geantwortet hast, älteste zuerst.
+
+Beide Ansichten stehen über der Ordnerliste, am Handy unter der Ordner-Auswahl.
+
+### Welcher Ordner wofür
 
 | Ordner | Hinein kommt … |
 |---|---|
 | Posteingang | nur Neues, das noch niemand einsortiert hat – idealerweise fast leer |
-| 1 Kunden & Anfragen | laufende Gespräche mit Kunden; fertig → „Erledigt“ (Knopf in der Mail) |
-| 2 Lieferanten | Angebote, Auftragsbestätigungen, Absprachen mit Lieferanten |
+| 1 Kunden & Anfragen | Kundenanfragen (automatisch per KI) und laufende Gespräche; fertig → „Erledigt“ |
+| 2 Lieferanten | alle Lieferanten außer Makito |
+| 2 Lieferanten/Makito | alles von Makito außer Rechnungen |
 | 3 Versand & Tracking | Versandbestätigungen, Sendungsverfolgung, Paketdienste |
-| 4 Rechnungen | Eingangsrechnungen – landen automatisch unter „Belege für Lexware“ |
+| 4 Rechnungen & Belege | alle Rechnungen und Belege – landen automatisch unter „Belege für Lexware“ |
 | 5 Lasergrafics Übernahme | alles zur Übernahme |
-| 6 Tools & Abos | Software, Abos, Konten, Newsletter von Diensten |
-| 7 Werbung & Akquise | eigene Werbung, Messen, Kooperationen |
+| 6 Tools & Abos | Software, Abos, Konten |
+| 7 Werbung & Newsletter | Newsletter, Werbung, Messen, Kooperationen |
 
-Tipp: Unbekannte Absender (neue Anfragen) sortiert keine Regel – die bleiben im
-Posteingang, bis du sie ansiehst. So geht keine Kundenanfrage unter.
+Tipp: Unbekannte Absender sortiert keine Regel – die bleiben im Posteingang, bis du
+sie ansiehst (oder die KI sie als Anfrage erkennt). So geht keine Kundenanfrage unter.

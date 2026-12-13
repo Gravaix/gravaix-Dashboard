@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { adressbuchLaden, gelesenSetzen, ordnerListe, verschiebeZiele, verschieben, type Kontakt } from "@/lib/mail/imap";
+import { istFarbe } from "@/lib/mail/faehnchen";
+import { adressbuchLaden, faehnchenSetzen, gelesenSetzen, ordnerListe, verschiebeZiele, verschieben, type Kontakt } from "@/lib/mail/imap";
 import { mailSenden } from "@/lib/mail/smtp";
 import { mailLink, nachrichtLink } from "@/lib/mail/format";
 
@@ -20,6 +21,16 @@ export async function gelesenMarkieren(pfad: string, uid: number, gelesen: boole
   }
 
   await gelesenSetzen(pfad, uid, gelesen);
+  revalidatePath("/mails");
+}
+
+/** Fähnchen in einer Farbe setzen oder (farbe = null) entfernen. */
+export async function faehnchenAktion(pfad: string, uid: number, farbe: string | null) {
+  await angemeldet();
+  if (typeof pfad !== "string" || !pfad || !Number.isInteger(uid) || uid < 1 || (farbe !== null && !istFarbe(farbe))) {
+    throw new Error("Ungültige Anfrage");
+  }
+  await faehnchenSetzen(pfad, uid, farbe);
   revalidatePath("/mails");
 }
 

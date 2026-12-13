@@ -70,13 +70,13 @@ export async function rueckgaengig(form: FormData) {
     const tipp = v.uid ? { pfad: v.nach, uid: v.uid } : undefined;
     const ort = v.messageId ? await mailFinden(v.messageId, tipp) : (tipp ?? null);
     if (!ort) fehler = "Die Mail wurde nicht mehr gefunden – vielleicht schon verschoben.";
-    else if (ort.pfad !== "INBOX") await verschieben(ort.pfad, ort.uid, "INBOX");
+    else if (ort.pfad !== v.von) await verschieben(ort.pfad, ort.uid, v.von);
   } catch (e) {
     fehler = e instanceof Error ? e.message.slice(0, 200) : "Postfach nicht erreichbar";
   }
   if (fehler) zurueck({ fehler });
   await prisma.mailVerschiebung.update({ where: { id: v.id }, data: { rueckgaengig: true } });
-  zurueck({ meldung: "Mail liegt wieder im Posteingang und bleibt dort." });
+  zurueck({ meldung: v.von === "INBOX" ? "Mail liegt wieder im Posteingang und bleibt dort." : `Mail liegt wieder in „${v.von}“.` });
 }
 
 export async function jetztSortieren() {
