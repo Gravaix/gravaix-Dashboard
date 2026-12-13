@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, CalendarDays, ClipboardList, Mail, Package, Receipt, Target, TimerReset } from "lucide-react";
+import { AlertTriangle, CalendarDays, ClipboardList, ListTodo, Mail, Package, Receipt, Target, TimerReset } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Fortschritt } from "@/components/ziele/fortschritt";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
@@ -14,6 +14,7 @@ import { termineLaden } from "@/lib/kalender/termine";
 import { berlinZuDate, heute, tagName, tagPlus, zeitVon } from "@/lib/kalender/zeit";
 import { adresseKurz, kurzDatum, nachrichtLink } from "@/lib/mail/format";
 import { neueAnfragen } from "@/lib/mail/imap";
+import { tagesplan } from "@/lib/tagesplan";
 import { cn } from "@/lib/utils";
 import { jobStand } from "@/lib/worker/status";
 import { MONATE, prozent, stichtag, summe, umsatzJahr, zielBisHeute } from "@/lib/ziele/umsatz";
@@ -324,11 +325,38 @@ async function Lager() {
   );
 }
 
+async function HeuteZuTun() {
+  const punkte = await tagesplan();
+  return (
+    <Karte titel="Heute zu tun" icon={ListTodo} zahl={punkte.length} href="/">
+      {punkte.length === 0 ? (
+        <Leer>Nichts Dringendes – guter Tag für Akquise oder Marketing.</Leer>
+      ) : (
+        <ul className="grid">
+          {punkte.map((p, i) => (
+            <li key={i}>
+              <Link href={p.href} className={zeile}>
+                <span className={cn("size-2 shrink-0 self-center rounded-full", p.dringend ? "bg-destructive" : "bg-muted-foreground/40")} aria-hidden />
+                <span className={cn("min-w-0", p.dringend && "font-medium")}>{p.text}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Karte>
+  );
+}
+
 export default function UebersichtPage() {
   return (
     <>
       <PageHeader title="Übersicht" description={tagName(heute(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} />
       <div className="grid gap-3 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <Suspense fallback={<Laedt titel="Heute zu tun" icon={ListTodo} href="/" />}>
+            <HeuteZuTun />
+          </Suspense>
+        </div>
         <div className="md:col-span-2">
           <Suspense fallback={<Laedt titel="Umsatz" icon={Target} href="/ziele" />}>
             <Umsatz />

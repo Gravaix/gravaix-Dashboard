@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 export const JOBS = {
   belege: { name: "Belege abholen", alleMinuten: 10 },
   kalender: { name: "Kalender abgleichen", alleMinuten: 360 },
+  tagesplan: { name: "Tagesplan im Kalender", alleMinuten: 30 },
 } as const;
 
 export type JobName = keyof typeof JOBS;
