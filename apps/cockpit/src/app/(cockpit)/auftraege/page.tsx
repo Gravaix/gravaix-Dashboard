@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Calculator, FileText, Plus } from "lucide-react";
+import { Calculator, FileText, Images, Plus } from "lucide-react";
 import { AuftragKarte } from "@/components/auftrag/auftrag-karte";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,10 @@ export default async function AuftraegePage() {
           <Button variant="outline" nativeButton={false} render={<Link href="/preise/rechner" />} aria-label="Preisrechner">
             <Calculator />
             <span className="hidden sm:inline">Rechner</span>
+          </Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/galerie" />} aria-label="Galerie">
+            <Images />
+            <span className="hidden sm:inline">Galerie</span>
           </Button>
           <Button variant="outline" nativeButton={false} render={<Link href="/angebote" />} aria-label="Angebote">
             <FileText />

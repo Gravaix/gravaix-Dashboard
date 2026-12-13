@@ -19,3 +19,6 @@ export function dateiHeader(name: string, typ: string) {
     "Cache-Control": "private, no-store",
   };
 }
+
+/** Fehlermeldung, wenn beim Foto-Hochladen kein Bild gewählt wurde (die Seite zeigt sie dann bei den Fotos). */
+export const FOTO_FEHLER = "Als Foto gehen nur Bilder (JPEG, PNG …).";
