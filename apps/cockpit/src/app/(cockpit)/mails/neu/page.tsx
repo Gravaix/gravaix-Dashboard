@@ -39,8 +39,9 @@ export default async function NeueMailPage({ searchParams }: PageProps<"/mails/n
   // Angebot per Mail: Empfänger, Betreff und Text vorbelegt, PDF hängt an
   const angebotId = Number(params.angebot);
   if (Number.isInteger(angebotId) && angebotId > 0) {
+    const nachfassen = params.nachfassen === "1";
     const [a, firma] = await Promise.all([
-      prisma.angebot.findUnique({ where: { id: angebotId }, include: { auftrag: { select: { titel: true, kundeEmail: true } } } }),
+      prisma.angebot.findUnique({ where: { id: angebotId }, include: { auftrag: { select: { titel: true, kundeEmail: true, kundeKartei: { select: { email: true } } } } } }),
       firmendatenLaden(),
     ]);
     if (!a) notFound();
@@ -52,14 +53,18 @@ export default async function NeueMailPage({ searchParams }: PageProps<"/mails/n
             Zurück zum Angebot
           </Button>
         </div>
-        <PageHeader title={`Angebot ${a.nummer} senden`} />
+        <PageHeader title={nachfassen ? `Nachfassen: Angebot ${a.nummer}` : `Angebot ${a.nummer} senden`} />
         <MailFormular
           vorlage={{
-            an: a.auftrag?.kundeEmail ?? "",
+            an: a.auftrag?.kundeEmail ?? a.auftrag?.kundeKartei?.email ?? "",
             cc: "",
-            betreff: `Ihr Angebot ${a.nummer}${a.auftrag ? ` – ${a.auftrag.titel}` : ""}`,
-            text: `Guten Tag,\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${a.nummer}, gültig bis ${datumText(a.gueltigBis)}.\n\nBei Fragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n${firma.inhaber || firma.name}\n`,
-            angebot: { id: a.id, datei: `Angebot-${a.nummer}.pdf` },
+            betreff: nachfassen
+              ? `Nachfrage zu Ihrem Angebot ${a.nummer}${a.auftrag ? ` – ${a.auftrag.titel}` : ""}`
+              : `Ihr Angebot ${a.nummer}${a.auftrag ? ` – ${a.auftrag.titel}` : ""}`,
+            text: nachfassen
+              ? `Guten Tag,\n\nich wollte kurz nachfragen, ob Sie mein Angebot ${a.nummer} vom ${datumText(a.datum)} erhalten haben und ob noch Fragen offen sind. Es gilt bis ${datumText(a.gueltigBis)} – ich hänge es Ihnen zur Sicherheit noch einmal an.\n\nÜber eine kurze Rückmeldung freue ich mich.\n\nMit freundlichen Grüßen\n${firma.inhaber || firma.name}\n`
+              : `Guten Tag,\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${a.nummer}, gültig bis ${datumText(a.gueltigBis)}.\n\nBei Fragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n${firma.inhaber || firma.name}\n`,
+            angebot: { id: a.id, datei: `Angebot-${a.nummer}.pdf`, nachfassen },
           }}
         />
       </>

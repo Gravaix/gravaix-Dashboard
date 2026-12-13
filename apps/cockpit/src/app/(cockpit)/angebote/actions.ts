@@ -7,6 +7,7 @@ import { MAX_POSITIONEN, type Position, mengeAusText, naechsteNummer } from "@/l
 import { euroZuCent } from "@/lib/auftrag/geld";
 import { satzAusText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
+import { deadlinesNachziehen } from "@/lib/kalender/deadlines";
 import { getSession } from "@/lib/session";
 
 async function angemeldet() {
@@ -135,4 +136,32 @@ export async function angebotLoeschen(form: FormData) {
     redirect(`/auftraege/${a.auftragId}`);
   }
   redirect("/auftraege");
+}
+
+/** Angebot angenommen / abgelehnt / wieder offen. Zieht den Auftrag mit, solange er noch auf „Angebot“ steht. */
+export async function angebotStatusSetzen(form: FormData) {
+  await angemeldet();
+  const id = Number(form.get("id"));
+  const status = String(form.get("status"));
+  if (!Number.isInteger(id) || id < 1 || !["OFFEN", "ANGENOMMEN", "ABGELEHNT"].includes(status)) throw new Error("Ungültige Anfrage");
+  const a = await prisma.angebot.update({
+    where: { id },
+    data: { status: status as "OFFEN" | "ANGENOMMEN" | "ABGELEHNT" },
+    select: { auftragId: true },
+  });
+  if (a.auftragId) {
+    if (status === "ANGENOMMEN") {
+      await prisma.auftrag.updateMany({ where: { id: a.auftragId, status: { in: ["ANFRAGE", "ANGEBOT"] } }, data: { status: "PRODUKTION" } });
+    } else if (status === "ABGELEHNT") {
+      // Nur absagen, wenn kein anderes Angebot zum Auftrag mehr offen ist
+      const nochOffen = await prisma.angebot.count({ where: { auftragId: a.auftragId, status: "OFFEN" } });
+      if (nochOffen === 0) await prisma.auftrag.updateMany({ where: { id: a.auftragId, status: "ANGEBOT" }, data: { status: "ABGESAGT" } });
+    }
+    revalidatePath(`/auftraege/${a.auftragId}`);
+    revalidatePath("/auftraege");
+    await deadlinesNachziehen();
+  }
+  revalidatePath("/");
+  revalidatePath("/angebote");
+  revalidatePath(`/angebote/${id}`);
 }

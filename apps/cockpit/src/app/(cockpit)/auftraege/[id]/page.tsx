@@ -26,7 +26,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
     where: { id },
     // Ohne den Dateiinhalt – der wird erst beim Öffnen geladen.
     include: {
-      angebote: { select: { id: true, nummer: true, datum: true, gueltigBis: true, mwstSatz: true, positionen: true }, orderBy: { id: "desc" } },
+      angebote: { select: { id: true, nummer: true, datum: true, gueltigBis: true, mwstSatz: true, positionen: true, status: true }, orderBy: { id: "desc" } },
       dateien: { select: { id: true, name: true, typ: true, groesse: true }, orderBy: { createdAt: "asc" } },
     },
   });

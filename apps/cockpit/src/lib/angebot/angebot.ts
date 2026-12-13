@@ -71,3 +71,9 @@ export const EINLEITUNG_STANDARD = "Sehr geehrte Damen und Herren,\n\nvielen Dan
 export function schlussStandard(unterschrift: string) {
   return `Bei Fragen melden Sie sich gerne. Ich freue mich auf Ihren Auftrag.\n\nMit freundlichen Grüßen\n${unterschrift}`.trim();
 }
+
+export const ANGEBOT_STATUS = {
+  OFFEN: { name: "Offen", ton: "lila" },
+  ANGENOMMEN: { name: "Angenommen", ton: "gruen" },
+  ABGELEHNT: { name: "Abgelehnt", ton: "grau" },
+} as const;

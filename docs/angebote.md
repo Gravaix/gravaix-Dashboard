@@ -34,6 +34,23 @@ neu öffnest.
 - Angebote lassen sich nachträglich ändern (einfach auf die Nummer tippen).
   Die Nummer bleibt gleich.
 
+## Nachfassen und abhaken
+
+- Oben auf jedem Angebot steht der Stand: **Offen**, **Angenommen** oder **Abgelehnt**,
+  dazu wann es per Mail rausging und wie oft du nachgefasst hast.
+- Kommt **7 Tage** keine Antwort (gerechnet ab Versand bzw. letzter Erinnerung),
+  steht das Angebot in **„Heute zu tun“**. Läuft es in den nächsten 3 Tagen ab, ist
+  der Punkt rot.
+- **Nachfassen** öffnet eine fertige Erinnerungsmail mit dem PDF im Anhang.
+  Raus geht sie erst nach „Ja, jetzt senden“.
+- Nach **2 Erinnerungen** (oder wenn das Angebot abgelaufen ist) fragt „Heute zu tun“
+  nur noch: angenommen oder abgelehnt?
+- **Angenommen** schiebt den Auftrag in die Produktion. **Abgelehnt** sagt den
+  Auftrag ab, wenn kein anderes Angebot dazu mehr offen ist. „Wieder auf offen“
+  macht das Angebot rückgängig, den Auftrag stellst du dann selbst zurück.
+- Unter **Aufträge → Angebote** siehst du alle Angebote mit offener Summe,
+  angenommener Summe und Annahmequote.
+
 ## MwSt.
 
 - Bis 31.12.2026: Kleinunternehmer. Auf dem PDF steht dann

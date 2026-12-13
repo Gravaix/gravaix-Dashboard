@@ -211,26 +211,39 @@ model Firmendaten {
 
 /// Ein Angebot. Positionen als JSON: [{ text, menge, einzelCent }] (netto).
 model Angebot {
-  id           Int      @id @default(autoincrement())
+  id            Int           @id @default(autoincrement())
   /// AN-2026-001, pro Jahr fortlaufend
-  nummer       String   @unique
-  auftragId    Int?
-  auftrag      Auftrag? @relation(fields: [auftragId], references: [id], onDelete: SetNull)
-  kunde        String
+  nummer        String        @unique
+  auftragId     Int?
+  auftrag       Auftrag?      @relation(fields: [auftragId], references: [id], onDelete: SetNull)
+  kunde         String
   /// Anschrift, mehrzeilig
-  kundeAdresse String?
-  datum        DateTime @db.Date
-  gueltigBis   DateTime @db.Date
+  kundeAdresse  String?
+  datum         DateTime      @db.Date
+  gueltigBis    DateTime      @db.Date
   /// Leer = Kleinunternehmer (§19 UStG)
-  mwstSatz     Int?
-  positionen   Json
-  einleitung   String?
-  schluss      String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  mwstSatz      Int?
+  positionen    Json
+  einleitung    String?
+  schluss       String?
+  status        AngebotStatus @default(OFFEN)
+  /// Erstmals per Mail aus dem Cockpit verschickt
+  gesendetAm    DateTime?
+  /// Zuletzt nachgefasst (Erinnerungsmail)
+  nachgefasstAm DateTime?
+  nachgefasst   Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@index([auftragId])
+  @@index([status])
   @@map("angebot")
+}
+
+enum AngebotStatus {
+  OFFEN
+  ANGENOMMEN
+  ABGELEHNT
 }
 
 // ---------------------------------------------------------------------------
