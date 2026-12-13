@@ -24,13 +24,17 @@ export async function preisSpeichern(_vorher: PreisStand, form: FormData): Promi
   const einkaufCent = euroZuCent(String(form.get("einkauf") ?? ""));
   const einmalig = form.get("einmalig") === "on";
   const notiz = String(form.get("notiz") ?? "").trim().slice(0, 2000) || null;
+  const minutenText = String(form.get("minuten") ?? "").trim().replace(",", ".");
+  const minuten = minutenText ? Number(minutenText) : null;
 
   if (!name) return { fehler: "Bitte einen Namen angeben." };
   if (!ARTEN.includes(art)) return { fehler: "Unbekannte Art." };
   if (preisCent === null || Number.isNaN(preisCent)) return { fehler: "Bitte einen Verkaufspreis angeben, z. B. 3,50." };
   if (Number.isNaN(einkaufCent)) return { fehler: "Der Einkaufspreis sieht ungültig aus." };
+  if (minuten !== null && (!Number.isFinite(minuten) || minuten < 0 || minuten > 10_000))
+    return { fehler: "Die Arbeitszeit bitte in Minuten angeben, z. B. 2,5." };
 
-  const daten = { name, art, preisCent, einkaufCent, einmalig, notiz };
+  const daten = { name, art, preisCent, einkaufCent, einmalig, minuten, notiz };
   const id = Number(form.get("id"));
   if (id) await prisma.preis.update({ where: { id }, data: daten });
   else await prisma.preis.create({ data: { ...daten, sortierung: 1000 } });

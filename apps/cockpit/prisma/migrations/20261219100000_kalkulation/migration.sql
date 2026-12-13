@@ -16,9 +16,9 @@ CREATE TABLE "kalkulation" (
 
 -- Startwerte aus Finanzplanung_3_Jahre_Gravaix.xlsx (Rentabilitätsplan, Jahr 1):
 -- Aufwendungen 45.766 € + betriebliche Steuern 1.618 € = 47.384 €; private Ausgaben 40.800 €.
--- Produktive Stunden stehen nicht im Plan: Annahme 1.200 Std./Jahr (≈ 25 Std./Woche, 48 Wochen).
+-- Produktive Stunden stehen nicht im Plan: Annahme 1.250 Std./Jahr: 9 Std. × 5 Tage × 46 Wochen ≈ 2.070 Std., davon ca. 60 % direkt an Aufträgen.
 INSERT INTO "kalkulation" ("id", "fixkostenCent", "privatCent", "stundenProJahr", "aufschlagProzent", "updatedAt")
-VALUES (1, 4738400, 4080000, 1200, 0, CURRENT_TIMESTAMP);
+VALUES (1, 4738400, 4080000, 1250, 0, CURRENT_TIMESTAMP);
 
 -- Zeitbedarf der Beispielposten (Minuten), damit der Rechner den Mindestpreis zeigen kann
 UPDATE "preis" SET "minuten" = 1.5 WHERE "name" = 'Lasergravur Text (bis 2 Zeilen)';

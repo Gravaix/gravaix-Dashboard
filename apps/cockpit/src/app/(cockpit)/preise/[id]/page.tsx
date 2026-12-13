@@ -23,6 +23,7 @@ export default async function PreisPage({ params }: PageProps<"/preise/[id]">) {
           preis: centZuEingabe(p.preisCent),
           einkauf: centZuEingabe(p.einkaufCent),
           einmalig: p.einmalig,
+          minuten: p.minuten === null ? "" : p.minuten.toLocaleString("de-DE"),
           // Die Beispiel-Markierung fällt beim ersten Speichern weg
           notiz: p.notiz === "Beispielpreis" ? "" : (p.notiz ?? ""),
         }}

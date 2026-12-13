@@ -76,6 +76,7 @@ Mails werden weiterhin nie ohne Celianos Klick versendet.
 - [ ] Kundenkartei: Kunden automatisch aus Aufträgen, Kontakt, Anschrift für Angebote, Umsatz, Zusammenführen (Anleitung: `docs/kunden.md`)
 - [ ] Angebote nachfassen: Status offen/angenommen/abgelehnt, Erinnerung nach 7 Tagen in „Heute zu tun“, vorbereitete Erinnerungsmail, Übersicht mit Annahmequote
 - [ ] Preisliste mit Beispielpreisen, Mengenrabatt, Preisrechner (Material, Rohertrag, Materialquote), Übernahme in Auftrag und Angebot (Anleitung: `docs/preise.md`)
+- [ ] Stundensatz aus der Finanzplanung (Betriebskosten + Privatbedarf ÷ Stunden), Arbeitszeit je Posten, Mindestpreis und Verdienst pro Stunde im Rechner
 - [ ] Fotos & Gravurdateien, Kundenfreigabe per Link, Laserparameter
 - [ ] Lager: Rohmaterial, Verpackung, Ersatz- und Verschleißteile mit Mindestbestand, Schnellbuchung −1/+1, Verlauf, Archiv und Nachbestell-Karte auf der Übersicht
 - [ ] Laserparameter-Datenbank: Material, Laser, Leistung, Geschwindigkeit, Frequenz, Fokus, Foto

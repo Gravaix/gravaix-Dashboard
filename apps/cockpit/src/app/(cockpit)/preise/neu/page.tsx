@@ -8,7 +8,7 @@ export default function NeuerPreisPage() {
   return (
     <>
       <PageHeader title="Neuer Posten" />
-      <PreisFormular werte={{ name: "", art: "ROHLING", preis: "", einkauf: "", einmalig: false, notiz: "" }} />
+      <PreisFormular werte={{ name: "", art: "ROHLING", preis: "", einkauf: "", einmalig: false, minuten: "", notiz: "" }} />
     </>
   );
 }

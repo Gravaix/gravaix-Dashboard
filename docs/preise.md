@@ -28,3 +28,24 @@ Rohlinge, Gravur & Veredelung, Einrichtung, Verpackung & Versand.
 Im Angebotsformular gibt es neben „Position hinzufügen“ die Auswahl
 **„Aus Preisliste …“**. Stückpreise bekommen die Menge der ersten Position,
 Einmaliges die Menge 1.
+
+## Stundensatz und Mindestpreis (aus der Finanzplanung)
+
+Unter **Einstellungen → Stundensatz** steht, was Gravaix im Jahr erwirtschaften muss:
+
+| Feld | Startwert | Herkunft |
+|---|---|---|
+| Betriebskosten pro Jahr | 47.384 € | Rentabilitätsplan Jahr 1: Aufwendungen 45.766 € + betriebliche Steuern 1.618 € |
+| Privatbedarf pro Jahr | 40.800 € | Rentabilitätsplan, „Private Ausgaben“ |
+| Stunden an Aufträgen pro Jahr | 1.250 | **geschätzt:** 9 Std./Tag × 5 Tage × 46 Wochen ≈ 2.070 Std., davon ca. 60 % direkt an Aufträgen |
+| Gewinnaufschlag | 0 % | |
+
+Daraus: (47.384 € + 40.800 €) ÷ 1.250 Std. ≈ **70,55 € pro Stunde** als Untergrenze.
+
+- Bei jedem Posten der Preisliste kannst du **Deine Arbeitszeit (Minuten)** eintragen
+  (je Stück, bei „einmalig“ je Auftrag). Die Beispielposten haben geschätzte Minuten.
+- Die Preisliste zeigt dann „mind. x €“ und färbt Preise rot, die darunter liegen.
+- Der Rechner zeigt Arbeitszeit, **Mindestpreis laut Finanzplan** (Material + Zeit ×
+  Stundensatz) und **was du pro Stunde verdienst**. Grün = passt, rot = zu billig.
+- Sobald du weißt, wie viele Stunden du wirklich an Aufträgen arbeitest, trag sie
+  in den Einstellungen ein – alles rechnet sofort neu.

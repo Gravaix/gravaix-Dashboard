@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PREIS_ARTEN } from "@/lib/preis/rechnen";
 
-export type PreisWerte = { id?: number; name: string; art: string; preis: string; einkauf: string; einmalig: boolean; notiz: string };
+export type PreisWerte = { id?: number; name: string; art: string; preis: string; einkauf: string; einmalig: boolean; minuten: string; notiz: string };
 
 export function PreisFormular({ werte }: { werte: PreisWerte }) {
   const [stand, ausfuehren, laeuft] = useActionState<PreisStand, FormData>(preisSpeichern, {});
@@ -47,6 +47,13 @@ export function PreisFormular({ werte }: { werte: PreisWerte }) {
             <Label htmlFor="einkauf">Einkaufspreis netto (€)</Label>
             <Input id="einkauf" name="einkauf" inputMode="decimal" defaultValue={werte.einkauf} className="h-10" placeholder="optional" />
           </div>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="minuten">Deine Arbeitszeit (Minuten)</Label>
+          <Input id="minuten" name="minuten" inputMode="decimal" defaultValue={werte.minuten} className="h-10 sm:w-40" placeholder="z. B. 2,5" />
+          <p className="text-xs text-muted-foreground">
+            Je Stück, bei „einmalig“ je Auftrag: Einlegen, Lasern, Prüfen. Daraus rechnet der Rechner den Mindestpreis.
+          </p>
         </div>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="einmalig" defaultChecked={werte.einmalig} className="mt-0.5 size-4" />
