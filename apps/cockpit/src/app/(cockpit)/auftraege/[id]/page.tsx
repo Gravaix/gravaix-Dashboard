@@ -9,11 +9,13 @@ import { DateiHochladen } from "@/components/auftrag/datei-hochladen";
 import { FOTO_FEHLER } from "@/lib/datei-typen";
 import { AuftragFormular } from "@/components/auftrag/auftrag-formular";
 import { AuftragLoeschen } from "@/components/auftrag/auftrag-loeschen";
+import { FreigabeBereich } from "@/components/freigabe/freigabe-bereich";
 import { PageHeader } from "@/components/page-header";
 import { centZuEingabe } from "@/lib/auftrag/geld";
 import { auftragNummer } from "@/lib/auftrag/status";
 import { satzZuText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
+import { FREIGABE_STATUS, FREIGABE_TYP, ZEIT, abgelaufen, freigabeLink } from "@/lib/freigabe/freigabe";
 import { kundenVorschlaege } from "@/lib/kunde/kunde";
 
 export const metadata: Metadata = { title: "Auftrag" };
@@ -30,6 +32,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
     include: {
       angebote: { select: { id: true, nummer: true, datum: true, gueltigBis: true, mwstSatz: true, positionen: true, status: true }, orderBy: { id: "desc" } },
       dateien: { select: { id: true, name: true, typ: true, groesse: true, art: true }, orderBy: { createdAt: "asc" } },
+      freigaben: { orderBy: { version: "desc" } },
     },
   });
   if (!a) notFound();
@@ -109,6 +112,25 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
             : undefined
         }
         fehler={typeof suche.fehler === "string" ? suche.fehler : undefined}
+      />
+      <FreigabeBereich
+        auftragId={a.id}
+        versionen={a.freigaben.map((f) => ({
+          id: f.id,
+          version: f.version,
+          status: FREIGABE_STATUS[f.status],
+          offen: f.status === "OFFEN",
+          link: freigabeLink(f.token),
+          erstellt: f.createdAt.toLocaleString("de-DE", ZEIT),
+          entschieden: f.entschiedenAm?.toLocaleString("de-DE", ZEIT) ?? null,
+          kundeName: f.kundeName,
+          kommentar: f.kommentar,
+          gueltigBis: f.gueltigBis.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium" }),
+          abgelaufen: abgelaufen(f),
+          entscheidung: f.status === "FREIGEGEBEN" || f.status === "AENDERUNG" ? f.status : null,
+        }))}
+        dateien={a.dateien.filter((d) => d.art === "VORLAGE" && FREIGABE_TYP.test(d.typ)).map((d) => ({ id: d.id, name: d.name }))}
+        vorbelegung={{ produkt: a.produkt ?? "", menge: a.menge ? String(a.menge) : "", gravurtext: a.gravur ?? "" }}
       />
       <AuftragLoeschen id={a.id} titel={a.titel} />
     </>

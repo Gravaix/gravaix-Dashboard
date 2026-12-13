@@ -134,6 +134,7 @@ model Auftrag {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   dateien      AuftragDatei[]
+  freigaben    Freigabe[]
   angebote     Angebot[]
 
   /// Verknüpfte Mail: Message-ID bleibt gleich, auch wenn die Mail verschoben wird
@@ -173,6 +174,41 @@ model AuftragDatei {
   @@index([auftragId])
   @@index([art, createdAt])
   @@map("auftrag_datei")
+}
+
+enum FreigabeStatus {
+  OFFEN
+  FREIGEGEBEN
+  AENDERUNG
+  /// durch eine neuere Version ersetzt
+  ERSETZT
+}
+
+/// Gravurfreigabe per Link: Der Kunde sieht ohne Login nur die gewählten Dateien (mit Wasserzeichen) und Angaben.
+model Freigabe {
+  id            Int            @id @default(autoincrement())
+  auftragId     Int
+  auftrag       Auftrag        @relation(fields: [auftragId], references: [id], onDelete: Cascade)
+  /// Langer Zufallscode im Link /f/<token>
+  token         String         @unique
+  version       Int
+  produkt       String?
+  menge         Int?
+  gravurtext    String?
+  hinweis       String?
+  /// IDs der gezeigten AuftragDatei-Einträge
+  dateiIds      Int[]
+  status        FreigabeStatus @default(OFFEN)
+  gueltigBis    DateTime
+  entschiedenAm DateTime?
+  /// Name, den der Kunde bei der Entscheidung angibt
+  kundeName     String?
+  kommentar     String?
+  createdAt     DateTime       @default(now())
+
+  @@unique([auftragId, version])
+  @@index([status])
+  @@map("freigabe")
 }
 
 // ---------------------------------------------------------------------------
