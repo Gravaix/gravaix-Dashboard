@@ -11,9 +11,11 @@ Der Kunde prüft die Gravurvorschau auf einer eigenen Seite und gibt frei oder w
    - **„Kopieren“** kopiert den Link, z. B. für WhatsApp.
 
    Mit **„So sieht es der Kunde“** kannst du die Seite vorher selbst ansehen.
-4. **Der Kunde** sieht die Vorschau mit Wasserzeichen „GRAVAIX · VORSCHAU“, dazu Produkt, Menge, Gravurtext und Hinweis. Der Preis steht dort nicht. Er hat zwei Möglichkeiten:
-   - **Passt so:** Vorher muss er bestätigen: „Ich habe Text, Schreibweise und Position geprüft.“
-   - **Änderung wünschen:** Er schreibt in ein Textfeld, was anders sein soll.
+4. **Der Kunde** sieht eine helle, eigene Seite (nicht das dunkle Cockpit) mit der Vorschau mit Wasserzeichen „GRAVAIX · VORSCHAU“, dazu Produkt, Menge, Gravurtext und Hinweis. Der Preis steht dort nicht. Er hat zwei Möglichkeiten:
+   - **Grüner Schieberegler „Zum Freigeben schieben“** (wie beim iPhone): Erst ganz nach rechts geschoben gilt es als Freigabe. Darunter steht, dass er damit Text, Schreibweise und Position bestätigt.
+   - **Roter Knopf „Änderung gewünscht“:** Es öffnet sich ein Textfeld, dann tippt er auf „Absenden“.
+
+   Seinen Namen kann er optional eintragen. Danach springt die Seite nach oben zur Bestätigung.
 5. **Im Cockpit** siehst du das Ergebnis im Auftrag und in der Übersicht unter „Heute zu tun“:
    - Ein Änderungswunsch erscheint als dringender Punkt.
    - „Gravur freigegeben – kann gelasert werden“ steht 3 Tage lang in der Übersicht.
