@@ -50,10 +50,10 @@ function TerminChip({ t, tag, klein }: { t: Termin; tag: string; klein?: boolean
       href={terminLink(t)}
       title={`${zeit ? `${zeit} ` : ""}${t.titel}${t.ort ? ` · ${t.ort}` : ""}`}
       className={cn(
-        "flex min-w-0 gap-1 rounded-md border-l-[3px] px-1.5 hover:brightness-95",
+        "flex min-w-0 gap-1 rounded-md border-l-[3px] px-1.5 transition hover:brightness-150",
         klein ? "items-center py-0 text-[11px] leading-5" : "items-start py-1 text-xs",
       )}
-      style={{ borderLeftColor: farbe, backgroundColor: `${farbe}1F` }}
+      style={{ borderLeftColor: farbe, backgroundColor: `${farbe}26` }}
     >
       {zeit && <span className="shrink-0 tabular-nums text-muted-foreground">{zeit}</span>}
       <span className={cn("min-w-0 font-medium", klein ? "truncate" : "line-clamp-3 break-words")}>{t.titel}</span>
@@ -69,8 +69,8 @@ export function MonatAnsicht({ termine, tage, monat }: { termine: Termin[]; tage
   const jetzt = heute();
   const MAX = 3;
   return (
-    <div className="overflow-hidden rounded-xl border">
-      <div className="grid grid-cols-7 border-b bg-muted/50 text-center text-xs font-medium text-muted-foreground">
+    <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className="grid grid-cols-7 border-b bg-muted/60 text-center text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
         {WOCHENTAGE.map((w) => (
           <div key={w} className="py-1.5">
             {w}
@@ -87,7 +87,8 @@ export function MonatAnsicht({ termine, tage, monat }: { termine: Termin[]; tage
               className={cn(
                 "min-h-20 min-w-0 border-b p-1 sm:min-h-28",
                 i % 7 !== 6 && "border-r",
-                fremd && "bg-muted/30",
+                fremd && "bg-background/60",
+                tag === jetzt && "bg-brand/5",
               )}
             >
               <Link
@@ -134,22 +135,33 @@ export function WocheAnsicht({ termine, tage }: { termine: Termin[]; tage: strin
   const proTag = nachTagen(termine, tage);
   const jetzt = heute();
   return (
-    <div className="grid gap-2 md:grid-cols-7 md:gap-0 md:overflow-hidden md:rounded-xl md:border">
+    <div className="grid gap-2 md:grid-cols-7 md:gap-0 md:overflow-hidden md:rounded-2xl md:border md:bg-card">
       {tage.map((tag, i) => {
         const liste = proTag.get(tag) ?? [];
         return (
           <section
             key={tag}
             className={cn(
-              "min-w-0 rounded-xl border p-2 md:min-h-64 md:rounded-none md:border-0",
+              "min-w-0 rounded-xl border bg-card p-2 md:min-h-72 md:rounded-none md:border-0 md:bg-transparent",
               i < 6 && "md:border-r",
-              tag === jetzt && "bg-brand/5",
+              liste.length === 0 && "py-1.5 md:py-2",
+              tag === jetzt && "border-brand/40 bg-brand/5 md:bg-brand/5",
             )}
           >
-            <div className="mb-1.5 flex items-center justify-between gap-1">
-              <Link href={ansichtLink("tag", tag)} className="text-xs hover:underline">
-                <span className={cn("font-medium", tag === jetzt && "text-brand")}>{WOCHENTAGE[i]}</span>{" "}
-                <span className="text-muted-foreground tabular-nums">{tagName(tag, { day: "numeric", month: "short" })}</span>
+            <div className={cn("flex items-center justify-between gap-1", liste.length > 0 && "mb-2")}>
+              <Link href={ansichtLink("tag", tag)} className="group flex items-center gap-2 md:flex-col md:items-start md:gap-0.5">
+                <span className={cn("text-[11px] font-semibold tracking-wide uppercase", tag === jetzt ? "text-brand" : "text-muted-foreground")}>
+                  {WOCHENTAGE[i]}
+                </span>
+                <span
+                  className={cn(
+                    "grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-sm font-semibold tabular-nums transition-colors group-hover:bg-muted",
+                    tag === jetzt && "bg-brand text-brand-foreground group-hover:bg-brand",
+                  )}
+                >
+                  {Number(tag.slice(8))}
+                </span>
+                <span className="text-xs text-muted-foreground md:hidden">{tagName(tag, { month: "short" })}</span>
               </Link>
               <Link
                 href={neuLink(tag)}
@@ -164,7 +176,6 @@ export function WocheAnsicht({ termine, tage }: { termine: Termin[]; tage: strin
               {liste.map((t) => (
                 <TerminChip key={`${t.datei}-${t.start.getTime()}`} t={t} tag={tag} />
               ))}
-              {liste.length === 0 && <p className="text-xs text-muted-foreground/60 md:hidden">–</p>}
             </div>
           </section>
         );
@@ -189,7 +200,7 @@ export function TagAnsicht({ termine, tag }: { termine: Termin[]; tag: string })
           <Link
             key={`${t.datei}-${t.start.getTime()}`}
             href={terminLink(t)}
-            className="flex gap-3 rounded-xl border border-l-4 p-3 text-sm hover:bg-muted/50"
+            className="flex gap-3 rounded-xl border border-l-4 bg-card p-3 text-sm transition-colors hover:bg-muted"
             style={{ borderLeftColor: k.farbe }}
           >
             <span className="w-24 shrink-0 tabular-nums text-muted-foreground">{zeit}</span>

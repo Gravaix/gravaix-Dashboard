@@ -9,10 +9,11 @@ import { GelesenKnopf } from "@/components/mail/gelesen-knopf";
 import { GesendetHinweis } from "@/components/mail/gesendet-hinweis";
 import { MailFrame } from "@/components/mail/mail-frame";
 import { VerschiebenLeiste } from "@/components/mail/verschieben-leiste";
+import { Initialen } from "@/components/ton";
 import { Button } from "@/components/ui/button";
 import { auftragNummer } from "@/lib/auftrag/status";
 import { prisma } from "@/lib/db";
-import { adresseLang, groesse, langDatum, mailLink, nachrichtLink } from "@/lib/mail/format";
+import { adresseKurz, adresseLang, groesse, langDatum, mailLink, nachrichtLink } from "@/lib/mail/format";
 import { mailLesen, ordnerListe, verlauf } from "@/lib/mail/imap";
 
 export const metadata: Metadata = { title: "Mail" };
@@ -21,8 +22,8 @@ function Zeile({ label, wert }: { label: string; wert: string }) {
   if (!wert) return null;
   return (
     <div className="flex gap-2">
-      <dt className="w-12 shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{wert}</dd>
+      <dt className="w-7 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words text-muted-foreground">{wert}</dd>
     </div>
   );
 }
@@ -124,8 +125,8 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
         </div>
       )}
       {ki && (
-        <div className={`flex gap-2 rounded-lg px-3 py-2 text-sm ${ki.istAnfrage ? "border border-brand/40" : "bg-muted text-muted-foreground"}`}>
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <div className={`flex gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${ki.istAnfrage ? "border border-ton-blau/30 bg-ton-blau/8" : "bg-muted text-muted-foreground"}`}>
+          <Sparkles className={`mt-0.5 size-4 shrink-0 ${ki.istAnfrage ? "text-ton-blau" : "text-muted-foreground"}`} />
           <div className="min-w-0 break-words">
             <p>
               <span className="font-medium">{ki.istAnfrage ? "Kundenanfrage" : "Keine Kundenanfrage"}</span>
@@ -137,14 +138,24 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
       )}
       <GesendetHinweis wert={params.gesendet} />
 
-      <header className="grid gap-3">
-        <h1 className="text-xl font-semibold tracking-tight break-words">{mail.betreff}</h1>
-        <dl className="grid gap-1 text-sm">
-          <Zeile label="Von" wert={mail.von.map(adresseLang).join(", ")} />
-          <Zeile label="An" wert={mail.an.map(adresseLang).join(", ")} />
-          <Zeile label="Cc" wert={mail.cc.map(adresseLang).join(", ")} />
-          <Zeile label="Datum" wert={langDatum(mail.datum)} />
-        </dl>
+      <header className="grid gap-4">
+        <h1 className="text-xl font-semibold tracking-tight break-words md:text-2xl">{mail.betreff}</h1>
+        <div className="flex items-start gap-3">
+          <Initialen name={adresseKurz(mail.von[0]) || "?"} className="size-11 text-sm" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <p className="min-w-0 font-semibold break-words">
+                {adresseKurz(mail.von[0]) || "(unbekannt)"}
+                {mail.von[0]?.adresse && mail.von[0].name && <span className="ml-1.5 text-sm font-normal text-muted-foreground">{mail.von[0].adresse}</span>}
+              </p>
+              <p className="text-xs text-muted-foreground tabular-nums">{langDatum(mail.datum)}</p>
+            </div>
+            <dl className="mt-0.5 grid gap-0.5 text-sm">
+              <Zeile label="An" wert={mail.an.map(adresseLang).join(", ")} />
+              <Zeile label="Cc" wert={mail.cc.map(adresseLang).join(", ")} />
+            </dl>
+          </div>
+        </div>
       </header>
 
       {mail.anhaenge.length > 0 && (
@@ -155,9 +166,9 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
                 href={`/api/mail/anhang?${new URLSearchParams({ ordner: pfad, uid: String(uid), nr: String(a.nr) })}`}
                 target="_blank"
                 rel="noopener"
-                className="flex max-w-72 items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+                className="flex max-w-72 items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm transition-colors hover:border-brand/40"
               >
-                <Paperclip className="size-4 shrink-0 text-muted-foreground" />
+                <Paperclip className="size-4 shrink-0 text-brand" />
                 <span className="truncate">{a.name}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">{groesse(a.groesse)}</span>
               </a>
@@ -181,7 +192,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
       {mail.html ? (
         <MailFrame html={mail.html} bilderErlaubt={bilder} />
       ) : (
-        <div className="rounded-lg border p-4 text-sm whitespace-pre-wrap break-words">{mail.text || "(leer)"}</div>
+        <div className="rounded-2xl border bg-card p-5 text-[15px] leading-relaxed whitespace-pre-wrap break-words">{mail.text || "(leer)"}</div>
       )}
       <VerlaufListe eintraege={gespraech} aktuell={{ pfad, uid }} />
     </article>
