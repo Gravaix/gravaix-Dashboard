@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, CalendarDays, ClipboardList, Mail, Receipt, Target, TimerReset } from "lucide-react";
+import { AlertTriangle, CalendarDays, ClipboardList, Mail, Package, Receipt, Target, TimerReset } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Fortschritt } from "@/components/ziele/fortschritt";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
@@ -9,6 +9,7 @@ import { ABGESCHLOSSEN, auftragNummer, SPALTEN } from "@/lib/auftrag/status";
 import { heuteTag } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
 import { kalenderInfo } from "@/lib/kalender/liste";
+import { nachbestellen } from "@/lib/lager/kategorien";
 import { termineLaden } from "@/lib/kalender/termine";
 import { berlinZuDate, heute, tagName, tagPlus, zeitVon } from "@/lib/kalender/zeit";
 import { adresseKurz, kurzDatum, nachrichtLink } from "@/lib/mail/format";
@@ -290,6 +291,39 @@ async function Belege() {
   );
 }
 
+async function Lager() {
+  const artikel = await prisma.lagerArtikel.findMany({
+    where: { archiviert: false, mindestbestand: { gt: 0 } },
+    select: { id: true, name: true, bestand: true, mindestbestand: true, einheit: true },
+    orderBy: { name: "asc" },
+  });
+  const knapp = artikel.filter(nachbestellen);
+  return (
+    <Karte titel="Lager nachbestellen" icon={Package} zahl={knapp.length} href="/lager">
+      {knapp.length === 0 ? (
+        <Leer>{artikel.length ? "Alles über Mindestbestand." : "Noch kein Artikel mit Mindestbestand angelegt."}</Leer>
+      ) : (
+        <ul className="grid">
+          {knapp.slice(0, 6).map((a) => (
+            <li key={a.id}>
+              <Link href={`/lager/${a.id}`} className={zeile}>
+                <span className="w-20 shrink-0 text-xs font-medium text-destructive tabular-nums">
+                  {a.bestand} {a.einheit}
+                </span>
+                <span className="min-w-0 truncate">
+                  {a.name}
+                  <span className="text-muted-foreground"> · Minimum {a.mindestbestand}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {knapp.length > 6 && <p className="mt-1 text-xs text-muted-foreground">und {knapp.length - 6} weitere</p>}
+    </Karte>
+  );
+}
+
 export default function UebersichtPage() {
   return (
     <>
@@ -314,6 +348,9 @@ export default function UebersichtPage() {
         </Suspense>
         <Suspense fallback={<Laedt titel="Belege für Lexware" icon={Receipt} href="/belege" />}>
           <Belege />
+        </Suspense>
+        <Suspense fallback={<Laedt titel="Lager nachbestellen" icon={Package} href="/lager" />}>
+          <Lager />
         </Suspense>
       </div>
     </>

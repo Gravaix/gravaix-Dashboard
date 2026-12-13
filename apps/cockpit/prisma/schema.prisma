@@ -250,3 +250,50 @@ model WorkerJob {
 
   @@map("worker_job")
 }
+
+// ---------------------------------------------------------------------------
+// Lager: Rohlinge, Verpackung, Ersatzteile mit Mindestbestand
+
+enum LagerKategorie {
+  ROHLING
+  VERPACKUNG
+  ERSATZTEIL
+  SONSTIGES
+}
+
+model LagerArtikel {
+  id             Int             @id @default(autoincrement())
+  name           String
+  kategorie      LagerKategorie  @default(ROHLING)
+  einheit        String          @default("Stück")
+  bestand        Int             @default(0)
+  /// Ab hier (und darunter) erscheint der Artikel als „nachbestellen“
+  mindestbestand Int             @default(0)
+  lieferant      String?
+  /// Link zur Bestellseite beim Lieferanten
+  bestellLink    String?
+  notiz          String?
+  /// Nicht mehr geführt – bleibt mit Verlauf erhalten, wird aber nicht mehr angezeigt
+  archiviert     Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  bewegungen     LagerBewegung[]
+
+  @@index([archiviert, kategorie])
+  @@map("lager_artikel")
+}
+
+/// Jede Änderung am Bestand (Zugang positiv, Verbrauch negativ) – als Verlauf.
+model LagerBewegung {
+  id        Int          @id @default(autoincrement())
+  artikelId Int
+  artikel   LagerArtikel @relation(fields: [artikelId], references: [id], onDelete: Cascade)
+  menge     Int
+  /// Bestand nach der Buchung
+  bestand   Int
+  grund     String?
+  createdAt DateTime     @default(now())
+
+  @@index([artikelId, createdAt])
+  @@map("lager_bewegung")
+}
