@@ -20,11 +20,11 @@ export function SideNav() {
           href={href}
           aria-current={isActive(pathname, href) ? "page" : undefined}
           className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-            "aria-[current=page]:bg-muted aria-[current=page]:text-foreground",
+            "flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground",
+            "aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-brand",
           )}
         >
-          <Icon className="size-4" />
+          <Icon className="size-[18px]" />
           {label}
         </Link>
       ))}
@@ -36,14 +36,14 @@ export function SideNav() {
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
       <ul className="grid grid-cols-6">
         {navLinks.map(({ href, label, icon: Icon }) => (
           <li key={href}>
             <Link
               href={href}
               aria-current={isActive(pathname, href) ? "page" : undefined}
-              className="flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground aria-[current=page]:text-foreground"
+              className="flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors aria-[current=page]:text-brand"
             >
               <Icon className="size-5" />
               {label}

@@ -8,13 +8,13 @@ export default async function CockpitLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="flex min-h-dvh flex-1">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar p-4 md:flex">
-        <div className="px-3 pb-6 pt-2">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
+        <div className="px-2 pb-7 pt-2">
           <Brand />
         </div>
         <SideNav />
         <div className="mt-auto border-t pt-4">
-          <p className="truncate px-3 pb-2 text-xs text-muted-foreground">{user.email}</p>
+          <p className="truncate px-3 pb-2 text-xs text-muted-foreground">{user.name || user.email}</p>
           <LogoutButton />
         </div>
       </aside>

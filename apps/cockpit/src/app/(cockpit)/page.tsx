@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertTriangle, CalendarDays, ClipboardList, ListTodo, Mail, Package, Receipt, Target, TimerReset } from "lucide-react";
+import { AlertTriangle, Banknote, CalendarDays, ClipboardList, Inbox, ListTodo, Mail, Package, Plus, Receipt, Sparkles, Target, TimerReset, Wand2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { Fortschritt } from "@/components/ziele/fortschritt";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
@@ -16,6 +17,7 @@ import { adresseKurz, kurzDatum, nachrichtLink } from "@/lib/mail/format";
 import { neueAnfragen } from "@/lib/mail/imap";
 import { tagesplan } from "@/lib/tagesplan";
 import { cn } from "@/lib/utils";
+import { requireUser } from "@/lib/session";
 import { jobStand } from "@/lib/worker/status";
 import { MONATE, prozent, stichtag, summe, umsatzJahr, zielBisHeute } from "@/lib/ziele/umsatz";
 
@@ -24,30 +26,66 @@ import { MONATE, prozent, stichtag, summe, umsatzJahr, zielBisHeute } from "@/li
 
 const VORSCHAU = 5;
 
+type Ton = "rot" | "gold" | "blau" | "gruen" | "lila" | "grau";
+
+/** Farbiges Symbol-Kästchen, z. B. rot für Deadlines, blau für Mails. */
+const TON_KLASSE: Record<Ton, string> = {
+  rot: "bg-ton-rot/12 text-ton-rot",
+  gold: "bg-ton-gold/12 text-ton-gold",
+  blau: "bg-ton-blau/12 text-ton-blau",
+  gruen: "bg-ton-gruen/12 text-ton-gruen",
+  lila: "bg-ton-lila/12 text-ton-lila",
+  grau: "bg-muted text-muted-foreground",
+};
+
+function Symbol({ icon: Icon, ton, gross }: { icon: typeof Mail; ton: Ton; gross?: boolean }) {
+  return (
+    <span className={cn("grid shrink-0 place-items-center rounded-[9px]", gross ? "size-9" : "size-8", TON_KLASSE[ton])}>
+      <Icon className="size-4" />
+    </span>
+  );
+}
+
 function Karte({
   titel,
-  icon: Icon,
+  icon,
+  ton = "grau",
   zahl,
   href,
   children,
 }: {
   titel: string;
   icon: typeof Mail;
+  ton?: Ton;
   zahl?: number | string;
   href: string;
   children?: React.ReactNode;
 }) {
   return (
-    <section className="flex min-w-0 flex-col rounded-xl border bg-card p-3 md:p-4">
-      <Link href={href} className="mb-2 flex items-center justify-between gap-2 hover:underline">
-        <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <Icon className="size-4" />
+    <section className="flex min-w-0 flex-col rounded-2xl border bg-card p-4 md:p-5">
+      <Link href={href} className="group mb-3 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2.5 text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">
+          <Symbol icon={icon} ton={ton} />
           {titel}
         </h2>
-        <span className="text-2xl font-semibold tabular-nums">{zahl ?? "–"}</span>
+        <span className="text-2xl font-bold tracking-tight tabular-nums md:text-[28px]">{zahl ?? "–"}</span>
       </Link>
       {children}
     </section>
+  );
+}
+
+/** Kreis mit Initialen – Farbe bleibt pro Name gleich. */
+function Initialen({ name }: { name: string }) {
+  const teile = name.replace(/["'„“]/g, "").split(/[\s.@_-]+/).filter(Boolean);
+  const text = ((teile[0]?.[0] ?? "?") + (teile[1]?.[0] ?? "")).toUpperCase();
+  const toene: Ton[] = ["blau", "lila", "gruen", "gold", "rot"];
+  let h = 0;
+  for (const z of name) h = (h * 31 + z.charCodeAt(0)) >>> 0;
+  return (
+    <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", TON_KLASSE[toene[h % toene.length]])} aria-hidden>
+      {text}
+    </span>
   );
 }
 
@@ -55,9 +93,9 @@ function Leer({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-function Laedt({ titel, icon, href }: { titel: string; icon: typeof Mail; href: string }) {
+function Laedt({ titel, icon, href, ton }: { titel: string; icon: typeof Mail; href: string; ton: Ton }) {
   return (
-    <Karte titel={titel} icon={icon} href={href}>
+    <Karte titel={titel} icon={icon} ton={ton} href={href}>
       <div className="grid gap-2" aria-label="Lädt …">
         {[0, 1, 2].map((i) => (
           <div key={i} className="h-9 animate-pulse rounded-lg bg-muted" />
@@ -67,7 +105,7 @@ function Laedt({ titel, icon, href }: { titel: string; icon: typeof Mail; href: 
   );
 }
 
-const zeile = "flex min-w-0 items-baseline gap-2 rounded-lg px-2 py-1.5 -mx-2 text-sm hover:bg-muted";
+const zeile = "flex min-w-0 items-baseline gap-2 rounded-lg px-2 py-1.5 -mx-2 text-sm transition-colors hover:bg-muted";
 
 // ---------------------------------------------------------------------------
 
@@ -79,25 +117,31 @@ async function Anfragen() {
     daten = await neueAnfragen(VORSCHAU);
   } catch {
     return (
-      <Karte titel={titel} icon={Mail} href={href}>
+      <Karte titel={titel} icon={Inbox} ton="blau" href={href}>
         <Leer>Postfach gerade nicht erreichbar.</Leer>
       </Karte>
     );
   }
   return (
-    <Karte titel={titel} icon={Mail} zahl={daten.anzahl} href={href}>
+    <Karte titel={titel} icon={Inbox} ton="blau" zahl={daten.anzahl} href={href}>
       {daten.mails.length === 0 ? (
         <Leer>Keine ungelesenen Mails im Posteingang und in „Kunden & Anfragen“.</Leer>
       ) : (
         <ul className="grid">
           {daten.mails.map((m) => (
             <li key={`${m.pfad}-${m.uid}`}>
-              <Link href={nachrichtLink(m.pfad, m.uid)} className={cn(zeile, "flex-col gap-0")}>
-                <span className="flex w-full min-w-0 items-baseline justify-between gap-2">
-                  <span className="truncate font-medium">{adresseKurz(m.von[0]) || "(unbekannt)"}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{kurzDatum(m.datum)}</span>
+              <Link href={nachrichtLink(m.pfad, m.uid)} className={cn(zeile, "items-center gap-3 py-2")}>
+                <Initialen name={adresseKurz(m.von[0]) || "?"} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex w-full min-w-0 items-baseline justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+                      <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-label="ungelesen" />
+                      <span className="truncate">{adresseKurz(m.von[0]) || "(unbekannt)"}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{kurzDatum(m.datum)}</span>
+                  </span>
+                  <span className="w-full truncate text-muted-foreground">{m.betreff}</span>
                 </span>
-                <span className="w-full truncate text-muted-foreground">{m.betreff}</span>
               </Link>
             </li>
           ))}
@@ -115,12 +159,12 @@ async function OffeneAuftraege() {
   const anzahl = (status: string) => gruppen.find((g) => g.status === status)?._count ?? 0;
   const gesamt = gruppen.reduce((summe, g) => summe + g._count, 0);
   return (
-    <Karte titel="Offene Aufträge" icon={ClipboardList} zahl={gesamt} href="/auftraege">
+    <Karte titel="Offene Aufträge" icon={ClipboardList} ton="gruen" zahl={gesamt} href="/auftraege">
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {SPALTEN.filter((s) => s.status !== "ERLEDIGT").map((s) => (
           <li key={s.status}>
-            <Link href="/auftraege" className="block rounded-lg bg-muted/60 px-2 py-2 text-center hover:bg-muted">
-              <span className="block text-lg font-semibold tabular-nums">{anzahl(s.status)}</span>
+            <Link href="/auftraege" className="block rounded-xl bg-muted px-2 py-3 text-center transition-colors hover:bg-accent">
+              <span className="block text-xl font-bold tabular-nums">{anzahl(s.status)}</span>
               <span className="block truncate text-xs text-muted-foreground">{s.name}</span>
             </Link>
           </li>
@@ -145,14 +189,14 @@ async function Termine() {
     termine = await termineLaden(new Date(), berlinZuDate(tagPlus(jetzt, 7)));
   } catch {
     return (
-      <Karte titel={titel} icon={CalendarDays} href={href}>
+      <Karte titel={titel} icon={CalendarDays} ton="lila" href={href}>
         <Leer>Kalender gerade nicht erreichbar.</Leer>
       </Karte>
     );
   }
   const heuteAnzahl = termine.filter((t) => t.startTag <= jetzt).length;
   return (
-    <Karte titel={titel} icon={CalendarDays} zahl={termine.length} href={href}>
+    <Karte titel={titel} icon={CalendarDays} ton="lila" zahl={termine.length} href={href}>
       <p className="-mt-1 mb-2 text-xs text-muted-foreground">
         {heuteAnzahl === 0 ? "Heute nichts mehr" : heuteAnzahl === 1 ? "1 Termin heute" : `${heuteAnzahl} Termine heute`}
       </p>
@@ -196,7 +240,7 @@ async function Deadlines() {
   });
   const ueberfaellig = auftraege.filter((a) => a.deadline!.toISOString().slice(0, 10) < jetzt).length;
   return (
-    <Karte titel="Fällige Deadlines" icon={TimerReset} zahl={auftraege.length} href="/auftraege">
+    <Karte titel="Fällige Deadlines" icon={TimerReset} ton="rot" zahl={auftraege.length} href="/auftraege">
       <p className={cn("-mt-1 mb-2 text-xs", ueberfaellig ? "font-medium text-destructive" : "text-muted-foreground")}>
         {ueberfaellig ? `${ueberfaellig} überfällig` : "Nichts überfällig"} · nächste 7 Tage
       </p>
@@ -234,7 +278,7 @@ async function Umsatz() {
   const soll = zielBisHeute(monate, heute.jahr, heute);
   const p = prozent(monat.istCent, monat.zielCent);
   return (
-    <Karte titel={`Umsatz ${MONATE[heute.monat - 1]}`} icon={Target} zahl={centZuEuroRund(monat.istCent)} href="/ziele">
+    <Karte titel={`Umsatz ${MONATE[heute.monat - 1]}`} icon={Target} ton="gold" zahl={centZuEuroRund(monat.istCent)} href="/ziele">
       {monat.zielCent > 0 ? (
         <>
           <Fortschritt
@@ -263,7 +307,7 @@ async function Belege() {
   ]);
   const problem = jobs.find((j) => j.veraltet || j.ok === false);
   return (
-    <Karte titel="Belege für Lexware" icon={Receipt} zahl={anzahl} href="/belege">
+    <Karte titel="Belege für Lexware" icon={Receipt} ton="gruen" zahl={anzahl} href="/belege">
       {problem && (
         <p className="-mt-1 mb-2 flex items-center gap-1.5 text-xs font-medium text-destructive">
           <AlertTriangle className="size-3.5" />
@@ -300,7 +344,7 @@ async function Lager() {
   });
   const knapp = artikel.filter(nachbestellen);
   return (
-    <Karte titel="Lager nachbestellen" icon={Package} zahl={knapp.length} href="/lager">
+    <Karte titel="Lager nachbestellen" icon={Package} ton="lila" zahl={knapp.length} href="/lager">
       {knapp.length === 0 ? (
         <Leer>{artikel.length ? "Alles über Mindestbestand." : "Noch kein Artikel mit Mindestbestand angelegt."}</Leer>
       ) : (
@@ -325,59 +369,90 @@ async function Lager() {
   );
 }
 
+/** Symbol und Farbe je Art des Punkts im Tagesplan. */
+const PUNKT_ART: Record<string, { icon: typeof Mail; ton: Ton }> = {
+  Deadline: { icon: TimerReset, ton: "rot" },
+  "Plan-Termin": { icon: Banknote, ton: "gold" },
+  Anfrage: { icon: Mail, ton: "blau" },
+  "Neue Anfrage": { icon: Sparkles, ton: "blau" },
+  Angebot: { icon: ClipboardList, ton: "gold" },
+  Lager: { icon: Package, ton: "lila" },
+  Beleg: { icon: Receipt, ton: "gruen" },
+  "Mail-Regel": { icon: Wand2, ton: "blau" },
+  Worker: { icon: AlertTriangle, ton: "rot" },
+};
+
 async function HeuteZuTun() {
   const punkte = await tagesplan();
   return (
-    <Karte titel="Heute zu tun" icon={ListTodo} zahl={punkte.length} href="/">
+    <Karte titel="Heute zu tun" icon={ListTodo} ton="gold" zahl={punkte.length} href="/">
       {punkte.length === 0 ? (
         <Leer>Nichts Dringendes – guter Tag für Akquise oder Marketing.</Leer>
       ) : (
-        <ul className="grid">
-          {punkte.map((p, i) => (
-            <li key={i}>
-              <Link href={p.href} className={zeile}>
-                <span className={cn("size-2 shrink-0 self-center rounded-full", p.dringend ? "bg-destructive" : "bg-muted-foreground/40")} aria-hidden />
-                <span className={cn("min-w-0", p.dringend && "font-medium")}>{p.text}</span>
-              </Link>
-            </li>
-          ))}
+        <ul className="grid divide-y divide-border/70">
+          {punkte.map((p, i) => {
+            const art = PUNKT_ART[p.kurz] ?? { icon: ListTodo, ton: "grau" as Ton };
+            return (
+              <li key={i}>
+                <Link href={p.href} className={cn(zeile, "my-0.5 items-center gap-3 py-2")}>
+                  <Symbol icon={art.icon} ton={p.dringend ? "rot" : art.ton} gross />
+                  <span className={cn("min-w-0 flex-1", p.dringend && "font-medium")}>{p.text}</span>
+                  {p.dringend && <span className="shrink-0 rounded-full bg-ton-rot/12 px-2.5 py-0.5 text-xs font-semibold text-ton-rot">dringend</span>}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Karte>
   );
 }
 
-export default function UebersichtPage() {
+function begruessung() {
+  const stunde = Number(new Intl.DateTimeFormat("de-DE", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Berlin" }).format(new Date()));
+  if (stunde < 11) return "Guten Morgen";
+  if (stunde < 18) return "Hallo";
+  return "Guten Abend";
+}
+
+export default async function UebersichtPage() {
+  const user = await requireUser();
+  const vorname = user.name?.trim().split(/\s+/)[0];
   return (
     <>
-      <PageHeader title="Übersicht" description={tagName(heute(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} />
-      <div className="grid gap-3 md:grid-cols-2">
+      <PageHeader title={vorname ? `${begruessung()}, ${vorname}` : begruessung()} description={tagName(heute(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}>
+        <Button render={<Link href="/auftraege/neu" />} nativeButton={false} size="lg" className="h-10 px-4">
+          <Plus />
+          <span className="hidden sm:inline">Neuer Auftrag</span>
+        </Button>
+      </PageHeader>
+      <div className="grid gap-3 md:grid-cols-2 md:gap-4">
         <div className="md:col-span-2">
-          <Suspense fallback={<Laedt titel="Heute zu tun" icon={ListTodo} href="/" />}>
+          <Suspense fallback={<Laedt ton="gold" titel="Heute zu tun" icon={ListTodo} href="/" />}>
             <HeuteZuTun />
           </Suspense>
         </div>
         <div className="md:col-span-2">
-          <Suspense fallback={<Laedt titel="Umsatz" icon={Target} href="/ziele" />}>
+          <Suspense fallback={<Laedt ton="gold" titel="Umsatz" icon={Target} href="/ziele" />}>
             <Umsatz />
           </Suspense>
         </div>
-        <Suspense fallback={<Laedt titel="Neue Anfragen" icon={Mail} href="/mails" />}>
+        <Suspense fallback={<Laedt ton="blau" titel="Neue Anfragen" icon={Inbox} href="/mails" />}>
           <Anfragen />
         </Suspense>
-        <Suspense fallback={<Laedt titel="Fällige Deadlines" icon={TimerReset} href="/auftraege" />}>
+        <Suspense fallback={<Laedt ton="rot" titel="Fällige Deadlines" icon={TimerReset} href="/auftraege" />}>
           <Deadlines />
         </Suspense>
-        <Suspense fallback={<Laedt titel="Termine diese Woche" icon={CalendarDays} href="/kalender" />}>
+        <Suspense fallback={<Laedt ton="lila" titel="Termine diese Woche" icon={CalendarDays} href="/kalender" />}>
           <Termine />
         </Suspense>
-        <Suspense fallback={<Laedt titel="Offene Aufträge" icon={ClipboardList} href="/auftraege" />}>
+        <Suspense fallback={<Laedt ton="gruen" titel="Offene Aufträge" icon={ClipboardList} href="/auftraege" />}>
           <OffeneAuftraege />
         </Suspense>
-        <Suspense fallback={<Laedt titel="Belege für Lexware" icon={Receipt} href="/belege" />}>
+        <Suspense fallback={<Laedt ton="gruen" titel="Belege für Lexware" icon={Receipt} href="/belege" />}>
           <Belege />
         </Suspense>
-        <Suspense fallback={<Laedt titel="Lager nachbestellen" icon={Package} href="/lager" />}>
+        <Suspense fallback={<Laedt ton="lila" titel="Lager nachbestellen" icon={Package} href="/lager" />}>
           <Lager />
         </Suspense>
       </div>

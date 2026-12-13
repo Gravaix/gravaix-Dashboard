@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Hell/Dunkel folgt automatisch der Einstellung am Gerät. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Stil „dunkel & edel“: das Cockpit ist immer dunkel, Gold als Akzent. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -11,6 +11,13 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  /* Farbtöne für Symbole und Markierungen: text-ton-rot + bg-ton-rot/15 */
+  --color-ton-rot: var(--ton-rot);
+  --color-ton-gold: var(--ton-gold);
+  --color-ton-blau: var(--ton-blau);
+  --color-ton-gruen: var(--ton-gruen);
+  --color-ton-lila: var(--ton-lila);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -51,75 +58,46 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --brand: oklch(0.65 0.11 75);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-  }
+  color-scheme: dark;
+  --background: #0f0e0d;
+  --foreground: #f3efe9;
+  --card: #181614;
+  --card-foreground: #f3efe9;
+  --popover: #1f1c19;
+  --popover-foreground: #f3efe9;
+  --primary: #e0b25c;
+  --primary-foreground: #1a1611;
+  --secondary: #24201d;
+  --secondary-foreground: #f3efe9;
+  --muted: #221f1c;
+  --muted-foreground: #a0968b;
+  --accent: #2a2622;
+  --accent-foreground: #f3efe9;
+  --destructive: #f2785a;
+  --border: #2a2622;
+  --input: #3a342e;
+  --ring: #e0b25c;
+  --chart-1: #e0b25c;
+  --chart-2: #7cb2ff;
+  --chart-3: #6fd08c;
+  --chart-4: #b99bff;
+  --chart-5: #f2785a;
+  --radius: 0.75rem;
+  --brand: #e0b25c;
+  --brand-foreground: #1a1611;
+  --ton-rot: #f2785a;
+  --ton-gold: #e0b25c;
+  --ton-blau: #7cb2ff;
+  --ton-gruen: #6fd08c;
+  --ton-lila: #b99bff;
+  --sidebar: #0f0e0d;
+  --sidebar-foreground: #f3efe9;
+  --sidebar-primary: #e0b25c;
+  --sidebar-primary-foreground: #1a1611;
+  --sidebar-accent: #1f1c19;
+  --sidebar-accent-foreground: #f3efe9;
+  --sidebar-border: #1f1c19;
+  --sidebar-ring: #e0b25c;
 }
 
 @layer base {
