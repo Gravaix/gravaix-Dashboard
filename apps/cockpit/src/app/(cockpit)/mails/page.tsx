@@ -6,6 +6,7 @@ import { MailFehler } from "@/components/mail/mail-fehler";
 import { VerschobenHinweis } from "@/components/mail/verschoben-hinweis";
 import { OrdnerAuswahl } from "@/components/mail/ordner-auswahl";
 import { OrdnerListe } from "@/components/mail/ordner-liste";
+import { Initialen } from "@/components/ton";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -178,7 +179,8 @@ export default async function MailsPage({ searchParams }: PageProps<"/mails">) {
 function MailZeile({ m, href, gesendet, ordnerName }: { m: MailKopf; href: string; gesendet?: boolean; ordnerName?: string }) {
   return (
     <li>
-      <Link href={href} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 px-4 py-3 hover:bg-muted/60">
+      <Link href={href} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-0.5 px-4 py-3 transition-colors hover:bg-muted/60">
+        <Initialen name={adresseKurz(gesendet ? m.an[0] : m.von[0]) || "?"} className="row-span-2" />
         <span className={cn("flex min-w-0 items-center gap-2 truncate text-sm", !m.gelesen && "font-semibold")}>
           {!m.gelesen && <span className="size-2 shrink-0 rounded-full bg-brand" aria-label="ungelesen" />}
           <span className="truncate">{adresseKurz(gesendet ? m.an[0] : m.von[0]) || "(unbekannt)"}</span>
