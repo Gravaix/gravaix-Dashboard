@@ -207,6 +207,8 @@ model Preis {
   einkaufCent Int?
   /// Fällt einmal pro Auftrag an (Einrichtung, Versand) statt je Stück; ohne Mengenrabatt
   einmalig    Boolean  @default(false)
+  /// Laser- und Arbeitszeit in Minuten (je Stück, bei „einmalig“ je Auftrag) – für den Mindestpreis laut Finanzplan
+  minuten     Float?
   notiz       String?
   archiviert  Boolean  @default(false)
   sortierung  Int      @default(0)
@@ -215,6 +217,22 @@ model Preis {
 
   @@index([archiviert, art])
   @@map("preis")
+}
+
+/// Grundlage für den Stundensatz (genau eine Zeile, id = 1). Startwerte aus der Finanzplanung (Rentabilitätsplan Jahr 1).
+model Kalkulation {
+  id               Int      @id @default(1)
+  /// Betriebliche Kosten pro Jahr ohne Material (Miete, Zinsen, Abschreibung, Versicherung, Steuern …)
+  fixkostenCent    Int
+  /// Was du privat brauchst (Lebenshaltung, Krankenversicherung, Altersvorsorge, Einkommensteuer, Rücklage)
+  privatCent       Int
+  /// Produktive Stunden pro Jahr (am Laser / für Aufträge)
+  stundenProJahr   Int
+  /// Aufschlag für Gewinn und Risiko in Prozent
+  aufschlagProzent Int      @default(0)
+  updatedAt        DateTime @updatedAt
+
+  @@map("kalkulation")
 }
 
 /// Mengenrabatt auf Stückpreise: ab abMenge Stück rabattProzent weniger.

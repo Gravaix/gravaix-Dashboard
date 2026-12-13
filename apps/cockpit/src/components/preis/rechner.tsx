@@ -14,7 +14,22 @@ import { cn } from "@/lib/utils";
 /** Ziel aus dem Geschäftsplan: Material höchstens 20 % vom Umsatz. */
 const MATERIAL_PLAN = 20;
 
-export function Rechner({ posten, staffeln, steuer: steuerStart }: { posten: Posten[]; staffeln: Staffel[]; steuer: string }) {
+function dauer(minuten: number) {
+  if (minuten < 60) return `${Math.round(minuten)} Min.`;
+  return `${(minuten / 60).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Std.`;
+}
+
+export function Rechner({
+  posten,
+  staffeln,
+  steuer: steuerStart,
+  stundensatzCent,
+}: {
+  posten: Posten[];
+  staffeln: Staffel[];
+  steuer: string;
+  stundensatzCent: number;
+}) {
   const [menge, setMenge] = useState("50");
   const [rohling, setRohling] = useState<number | "">(posten.find((p) => p.art === "ROHLING")?.id ?? "");
   const [gewaehlt, setGewaehlt] = useState<Set<number>>(
@@ -24,7 +39,8 @@ export function Rechner({ posten, staffeln, steuer: steuerStart }: { posten: Pos
 
   const n = Math.max(1, Math.min(100_000, Math.floor(Number(menge)) || 1));
   const auswahl = posten.filter((p) => p.id === rohling || gewaehlt.has(p.id));
-  const k = kalkulation(n, auswahl, staffeln);
+  const k = kalkulation(n, auswahl, staffeln, stundensatzCent);
+  const zuBillig = k.minuten > 0 && k.netto < k.mindestpreis;
   const satz = satzAusText(steuer) ?? null;
   const endpreis = preisRechnung(k.netto, satz);
   const naechste = staffeln.filter((s) => s.abMenge > n).sort((a, b) => a.abMenge - b.abMenge)[0];
@@ -64,10 +80,13 @@ export function Rechner({ posten, staffeln, steuer: steuerStart }: { posten: Pos
       {/* Am Handy: Ergebnis immer sichtbar über der Navigation */}
       <a
         href="#ergebnis"
-        className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4rem)] z-30 flex items-center justify-between rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-brand-foreground shadow-lg md:hidden"
+        className={cn(
+          "fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4rem)] z-30 flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-medium shadow-lg md:hidden",
+          zuBillig ? "bg-ton-rot text-white" : "bg-brand text-brand-foreground",
+        )}
       >
         <span>
-          {n} Stück · {centZuEuro(k.stueckPreis)}/Stk.
+          {n} Stück · {centZuEuro(k.stueckPreis)}/Stk.{zuBillig && " · zu billig"}
         </span>
         <span className="text-base font-semibold tabular-nums">{centZuEuro(endpreis.brutto)}</span>
       </a>
@@ -190,6 +209,34 @@ export function Rechner({ posten, staffeln, steuer: steuerStart }: { posten: Pos
             <dd className={cn("font-medium", k.materialQuote > MATERIAL_PLAN ? "text-ton-rot" : "text-ton-gruen")}>{k.materialQuote} %</dd>
           </div>
         </dl>
+
+        {k.minuten > 0 ? (
+          <div className={cn("grid gap-1.5 rounded-lg px-3 py-2.5 text-sm tabular-nums", zuBillig ? "bg-ton-rot/12" : "bg-ton-gruen/12")}>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Arbeitszeit ca.</span>
+              <span>{dauer(k.minuten)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Mindestpreis laut Finanzplan</span>
+              <span className="font-medium">{centZuEuro(k.mindestpreis)}</span>
+            </div>
+            <div className={cn("flex justify-between font-medium", zuBillig ? "text-ton-rot" : "text-ton-gruen")}>
+              <span>Du verdienst pro Stunde</span>
+              <span>{k.proStunde === null ? "–" : centZuEuro(k.proStunde)}</span>
+            </div>
+            <p className={cn("text-xs", zuBillig ? "text-ton-rot" : "text-muted-foreground")}>
+              {zuBillig
+                ? `Zu billig: ${centZuEuro(k.mindestpreis - k.netto)} unter deinem Stundensatz von ${centZuEuro(stundensatzCent)}.`
+                : `Dein Stundensatz laut Finanzplan: ${centZuEuro(stundensatzCent)}.`}
+            </p>
+          </div>
+        ) : (
+          k.netto > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Für den Mindestpreis fehlen Arbeitszeiten – trag bei den Posten in der Preisliste „Minuten“ ein.
+            </p>
+          )
+        )}
 
         {naechste && (
           <p className="rounded-lg bg-ton-blau/12 px-3 py-2 text-xs text-ton-blau">

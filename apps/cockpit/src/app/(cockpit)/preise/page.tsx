@@ -7,15 +7,22 @@ import { Marke } from "@/components/ton";
 import { Button } from "@/components/ui/button";
 import { centZuEuro } from "@/lib/auftrag/geld";
 import { prisma } from "@/lib/db";
+import { cn } from "@/lib/utils";
+import { stundensatz } from "@/lib/preis/kalkulation";
+import { kalkulationLaden } from "@/lib/preis/kalkulation-laden";
 import { PREIS_ARTEN } from "@/lib/preis/rechnen";
 
 export const metadata: Metadata = { title: "Preisliste" };
 
 export default async function PreisePage() {
-  const [preise, staffeln] = await Promise.all([
+  const [preise, staffeln, kalk] = await Promise.all([
     prisma.preis.findMany({ where: { archiviert: false }, orderBy: [{ sortierung: "asc" }, { name: "asc" }] }),
     prisma.preisStaffel.findMany({ orderBy: { abMenge: "asc" } }),
+    kalkulationLaden(),
   ]);
+  const satz = stundensatz(kalk);
+  /** Mindestpreis laut Finanzplan: Einkauf + Arbeitszeit × Stundensatz */
+  const mindest = (p: (typeof preise)[number]) => (p.minuten === null ? null : (p.einkaufCent ?? 0) + Math.round((p.minuten / 60) * satz));
   const beispiele = preise.filter((p) => p.notiz === "Beispielpreis").length;
 
   return (
@@ -55,9 +62,21 @@ export default async function PreisePage() {
                           {p.notiz === "Beispielpreis" && <Marke ton="gold">Beispiel</Marke>}
                           {p.einmalig && <Marke ton="grau">einmalig</Marke>}
                         </span>
-                        {p.einkaufCent !== null && <span className="block text-xs text-muted-foreground">Einkauf {centZuEuro(p.einkaufCent)}</span>}
+                        {(p.einkaufCent !== null || p.minuten !== null) && (
+                          <span className="block text-xs text-muted-foreground">
+                            {[
+                              p.einkaufCent !== null && `Einkauf ${centZuEuro(p.einkaufCent)}`,
+                              p.minuten !== null && `${p.minuten.toLocaleString("de-DE")} Min.`,
+                              mindest(p) !== null && `mind. ${centZuEuro(mindest(p)!)}`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        )}
                       </span>
-                      <span className="text-sm font-semibold tabular-nums">{centZuEuro(p.preisCent)}</span>
+                      <span className={cn("text-sm font-semibold tabular-nums", (mindest(p) ?? 0) > p.preisCent && "text-ton-rot")}>
+                        {centZuEuro(p.preisCent)}
+                      </span>
                     </Link>
                   </li>
                 ))}
