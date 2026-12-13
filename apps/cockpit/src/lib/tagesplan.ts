@@ -7,6 +7,9 @@ import { nachbestellen } from "@/lib/lager/kategorien";
 import { neueAnfragen } from "@/lib/mail/imap";
 import { jobStand } from "@/lib/worker/status";
 
+/** Nach so vielen Tagen erinnert die Übersicht an eine offene Freigabe; so lange zeigt sie eine neue Freigabe an */
+const FREIGABE_MELDEN_TAGE = 3;
+
 // „Heute zu tun“: alles, was Celiano heute anfassen sollte, aus allen Bereichen –
 // dringend zuerst. Wird auf der Übersicht angezeigt und vom Worker jeden Morgen
 // als ein Eintrag „Gravaix heute“ in den Kalender geschrieben.
@@ -27,7 +30,7 @@ export async function tagesplan(): Promise<Punkt[]> {
   const nachfassenBis = new Date(Date.now() - NACHFASSEN_TAGE * 86_400_000);
   const terminBis = new Date(`${tagPlus(tag, 7)}T00:00:00Z`);
 
-  const [deadlines, angebote, pdfAngebote, belege, vorschlaege, lager, termine, jobs, anfragen, erkannt] = await Promise.all([
+  const [deadlines, angebote, pdfAngebote, belege, vorschlaege, lager, termine, jobs, anfragen, erkannt, freigaben] = await Promise.all([
     prisma.auftrag.findMany({
       where: { status: { notIn: ABGESCHLOSSEN }, deadline: { lte: morgen } },
       orderBy: [{ deadline: "asc" }, { id: "asc" }],
@@ -51,6 +54,19 @@ export async function tagesplan(): Promise<Punkt[]> {
     jobStand(),
     neueAnfragen(0).catch(() => null),
     prisma.mailAnalyse.findMany({ where: { status: "NEU" }, select: { deadline: true } }),
+    // Gravurfreigaben: Änderungswunsch, frisch freigegeben (3 Tage) oder seit 3 Tagen unbeantwortet
+    prisma.freigabe.findMany({
+      where: {
+        auftrag: { status: { notIn: [...ABGESCHLOSSEN, "VERSAND"] } },
+        OR: [
+          { status: "AENDERUNG" },
+          { status: "FREIGEGEBEN", entschiedenAm: { gte: new Date(Date.now() - FREIGABE_MELDEN_TAGE * 86_400_000) } },
+          { status: "OFFEN", createdAt: { lt: new Date(Date.now() - FREIGABE_MELDEN_TAGE * 86_400_000) }, gueltigBis: { gt: new Date() } },
+        ],
+      },
+      orderBy: { createdAt: "asc" },
+      select: { status: true, createdAt: true, auftrag: { select: { id: true, titel: true, kunde: true } } },
+    }),
   ]);
 
   const punkte: Punkt[] = [];
@@ -78,6 +94,16 @@ export async function tagesplan(): Promise<Punkt[]> {
       kurz: "Neue Anfrage",
       anzahl: erkannt.length,
     });
+  }
+  for (const f of freigaben) {
+    const wo = `${f.auftrag.titel} (${f.auftrag.kunde})`;
+    const href = `/auftraege/${f.auftrag.id}#freigabe`;
+    if (f.status === "AENDERUNG") punkte.push({ text: `Änderungswunsch zur Gravur: ${wo}`, href, dringend: true, kurz: "Freigabe" });
+    else if (f.status === "FREIGEGEBEN") punkte.push({ text: `Gravur freigegeben – kann gelasert werden: ${wo}`, href, dringend: false, kurz: "Freigabe" });
+    else {
+      const n = Math.floor((Date.now() - f.createdAt.getTime()) / 86_400_000);
+      punkte.push({ text: `Freigabe seit ${n} Tagen nicht geprüft – nachhaken? ${wo}`, href, dringend: false, kurz: "Freigabe" });
+    }
   }
   for (const a of pdfAngebote) {
     punkte.push({
@@ -118,6 +144,6 @@ export async function tagesplan(): Promise<Punkt[]> {
 export function kurzfassung(punkte: Punkt[]) {
   const zaehler = new Map<string, number>();
   for (const p of punkte) zaehler.set(p.kurz, (zaehler.get(p.kurz) ?? 0) + (p.anzahl ?? 1));
-  const mehr: Record<string, string> = { Deadline: "Deadlines", "Plan-Termin": "Plan-Termine", Anfrage: "Anfragen", "Neue Anfrage": "neue Anfragen", Angebot: "Angebote", Lager: "Lager", Beleg: "Belege", Worker: "Worker", "Mail-Regel": "Mail-Regeln" };
+  const mehr: Record<string, string> = { Deadline: "Deadlines", "Plan-Termin": "Plan-Termine", Anfrage: "Anfragen", "Neue Anfrage": "neue Anfragen", Angebot: "Angebote", Lager: "Lager", Beleg: "Belege", Worker: "Worker", "Mail-Regel": "Mail-Regeln", Freigabe: "Freigaben" };
   return [...zaehler].map(([k, n]) => (k === "Lager" || k === "Worker" ? k : n === 1 ? `1 ${k === "Neue Anfrage" ? "neue Anfrage" : k}` : `${n} ${mehr[k]}`)).join(" · ");
 }

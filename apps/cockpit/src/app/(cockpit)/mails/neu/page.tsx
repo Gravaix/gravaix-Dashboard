@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { datumText } from "@/lib/angebot/angebot";
 import { firmendatenLaden } from "@/lib/angebot/firma";
 import { prisma } from "@/lib/db";
+import { freigabeLink } from "@/lib/freigabe/freigabe";
 import { adresseLang, langDatum, mailLink, nachrichtLink } from "@/lib/mail/format";
 import { mailLesen, verlauf, type Adresse } from "@/lib/mail/imap";
 
@@ -65,6 +66,44 @@ export default async function NeueMailPage({ searchParams }: PageProps<"/mails/n
               ? `Guten Tag,\n\nich wollte kurz nachfragen, ob Sie mein Angebot ${a.nummer} vom ${datumText(a.datum)} erhalten haben und ob noch Fragen offen sind. Es gilt bis ${datumText(a.gueltigBis)} – ich hänge es Ihnen zur Sicherheit noch einmal an.\n\nÜber eine kurze Rückmeldung freue ich mich.\n\nMit freundlichen Grüßen\n${firma.inhaber || firma.name}\n`
               : `Guten Tag,\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${a.nummer}, gültig bis ${datumText(a.gueltigBis)}.\n\nBei Fragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n${firma.inhaber || firma.name}\n`,
             angebot: { id: a.id, datei: `Angebot-${a.nummer}.pdf`, nachfassen },
+          }}
+        />
+      </>
+    );
+  }
+
+  // Gravurfreigabe per Mail: Link im Text, geht erst raus, wenn Celiano auf Senden tippt
+  const freigabeId = Number(params.freigabe);
+  if (Number.isInteger(freigabeId) && freigabeId > 0) {
+    const [f, firma] = await Promise.all([
+      prisma.freigabe.findUnique({
+        where: { id: freigabeId },
+        include: { auftrag: { select: { id: true, titel: true, kundeEmail: true, kundeKartei: { select: { email: true, ansprechpartner: true } } } } },
+      }),
+      firmendatenLaden(),
+    ]);
+    if (!f) notFound();
+    const ansprechpartner = f.auftrag.kundeKartei?.ansprechpartner;
+    return (
+      <>
+        <div className="mb-2">
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={`/auftraege/${f.auftrag.id}#freigabe`} />}>
+            <ArrowLeft />
+            Zurück zum Auftrag
+          </Button>
+        </div>
+        <PageHeader title={`Gravurfreigabe senden (Version ${f.version})`} />
+        <MailFormular
+          vorlage={{
+            an: f.auftrag.kundeEmail ?? f.auftrag.kundeKartei?.email ?? "",
+            cc: "",
+            betreff: `Bitte prüfen: Gravurvorschau – ${f.auftrag.titel}`,
+            text:
+              `${ansprechpartner ? `Guten Tag ${ansprechpartner},` : "Guten Tag,"}\n\n` +
+              `${f.version > 1 ? "anbei die überarbeitete Vorschau" : "die Vorschau für Ihre Gravur ist fertig"}. Bitte prüfen Sie Text, Schreibweise und Position und geben Sie sie über diesen Link frei – oder schreiben Sie dort, was geändert werden soll:\n\n` +
+              `${freigabeLink(f.token)}\n\n` +
+              `Sobald Sie freigegeben haben, starte ich mit der Fertigung.\n\n` +
+              `Mit freundlichen Grüßen\n${firma.inhaber || firma.name}\n`,
           }}
         />
       </>
