@@ -359,3 +359,50 @@ model MailVerschiebung {
   @@index([createdAt])
   @@map("mail_verschiebung")
 }
+
+// ---------------------------------------------------------------------------
+// KI: Anfragen in neuen Mails erkennen (Claude über die Anthropic-API)
+
+enum MailAnalyseStatus {
+  /// Als Kundenanfrage erkannt, noch kein Auftrag
+  NEU
+  /// Auftrag daraus angelegt
+  UEBERNOMMEN
+  /// Von Celiano verworfen („keine Anfrage“ oder erledigt)
+  VERWORFEN
+  /// Keine Kundenanfrage (Lieferant, Rechnung, Werbung …) – nur zur Info gespeichert
+  KEINE_ANFRAGE
+}
+
+/// Ergebnis der KI-Prüfung einer Mail. Gespeichert wird nur das Ergebnis, nicht der Mailtext.
+model MailAnalyse {
+  id              Int               @id @default(autoincrement())
+  /// Message-ID der Mail – bleibt gleich, auch wenn sie verschoben wird
+  messageId       String            @unique
+  ordner          String
+  uid             Int
+  absender        String
+  absenderName    String
+  betreff         String
+  datum           DateTime?
+  istAnfrage      Boolean
+  /// Kurz: worum geht es (1–2 Sätze)
+  zusammenfassung String
+  kunde           String?
+  firma           String?
+  produkt         String?
+  menge           Int?
+  gravur          String?
+  deadline        DateTime?         @db.Date
+  status          MailAnalyseStatus
+  auftragId       Int?
+  modell          String
+  tokensEin       Int
+  tokensAus       Int
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("mail_analyse")
+}

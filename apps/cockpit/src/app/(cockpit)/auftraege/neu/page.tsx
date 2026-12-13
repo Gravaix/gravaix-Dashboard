@@ -9,7 +9,7 @@ import { auftragNummer } from "@/lib/auftrag/status";
 import { heuteTag, satzZuText, standardSatz } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
 import { langDatum } from "@/lib/mail/format";
-import { mailLesen, vorschau } from "@/lib/mail/imap";
+import { mailFinden, mailLesen, vorschau } from "@/lib/mail/imap";
 
 export const metadata: Metadata = { title: "Neuer Auftrag" };
 
@@ -30,8 +30,8 @@ const LEER: Omit<AuftragWerte, "steuer"> = {
 
 export default async function NeuerAuftragPage({ searchParams }: PageProps<"/auftraege/neu">) {
   const params = await searchParams;
-  const pfad = typeof params.ordner === "string" ? params.ordner : "";
-  const uid = Number(params.uid);
+  let pfad = typeof params.ordner === "string" ? params.ordner : "";
+  let uid = Number(params.uid);
   const leer: AuftragWerte = { ...LEER, steuer: satzZuText(standardSatz(heuteTag())) };
 
   // Neuer Auftrag ohne Mail
@@ -48,6 +48,13 @@ export default async function NeuerAuftragPage({ searchParams }: PageProps<"/auf
   if (!Number.isInteger(uid) || uid < 1) notFound();
   let mail;
   try {
+    // Von „Anfragen (KI)“ aus: Mail über ihre Kennung suchen, falls sie inzwischen verschoben wurde
+    if (typeof params.mail === "string" && params.mail) {
+      const ort = await mailFinden(params.mail.slice(0, 998), { pfad, uid });
+      if (!ort) notFound();
+      pfad = ort.pfad;
+      uid = ort.uid;
+    }
     mail = await mailLesen(pfad, uid);
   } catch (fehler) {
     return <MailFehler fehler={fehler} />;
@@ -63,20 +70,40 @@ export default async function NeuerAuftragPage({ searchParams }: PageProps<"/auf
     ? await prisma.auftrag.findMany({ where: { mailMessageId: mail.messageId }, select: { id: true, titel: true } })
     : [];
 
+  // Hat Claude die Mail schon ausgewertet (Anfragen-Erkennung), Produkt, Menge, Gravur und Deadline übernehmen
+  const ki = mail.messageId && !vonMir ? await prisma.mailAnalyse.findUnique({ where: { messageId: mail.messageId } }) : null;
+  const kiKunde = ki?.istAnfrage ? (ki.firma ? `${ki.firma}${ki.kunde ? ` – ${ki.kunde}` : ""}` : ki.kunde) : null;
+  const betreff = mail.betreff.replace(/^(\s*(re|aw|wg|fw|fwd)\s*:\s*)+/i, "").slice(0, 200);
+
   const werte: AuftragWerte = {
     ...leer,
-    titel: mail.betreff.replace(/^(\s*(re|aw|wg|fw|fwd)\s*:\s*)+/i, "").slice(0, 200),
-    kunde: kunde.name || kunde.adresse || "",
+    titel: ki?.istAnfrage && ki.produkt ? (ki.menge ? `${ki.menge}× ${ki.produkt}` : ki.produkt).slice(0, 200) : betreff,
+    kunde: kiKunde || kunde.name || kunde.adresse || "",
     kundeEmail: kunde.adresse ?? "",
     // Mails aus dem Ordner „5 Lasergrafics Übernahme“ gehören zur Übernahme
     quelle: /lasergrafics/i.test(pfad) ? "LASERGRAFICS" : "EIGEN",
+    ...(ki?.istAnfrage
+      ? {
+          produkt: ki.produkt ?? "",
+          menge: ki.menge ? String(ki.menge) : "",
+          gravur: ki.gravur ?? "",
+          deadline: ki.deadline ? ki.deadline.toISOString().slice(0, 10) : "",
+        }
+      : {}),
     notizen: `Aus Mail vom ${langDatum(mail.datum)}:\n\n${text}`.trim(),
   };
   const auftragMail: AuftragMail = { ordner: pfad, uid, betreff: mail.betreff, anhaenge: mail.anhaenge };
 
   return (
     <>
-      <PageHeader title="Neuer Auftrag aus Mail" description="Bitte kurz prüfen und ergänzen – Produkt, Menge und Preis stehen meist im Text." />
+      <PageHeader
+        title="Neuer Auftrag aus Mail"
+        description={
+          ki?.istAnfrage
+            ? "Produkt, Menge, Gravur und Deadline hat Claude aus der Mail gelesen – bitte kurz prüfen und den Preis ergänzen."
+            : "Bitte kurz prüfen und ergänzen – Produkt, Menge und Preis stehen meist im Text."
+        }
+      />
       {vorhanden.length > 0 && (
         <p className="mb-4 max-w-2xl rounded-lg border border-brand/40 px-3 py-2 text-sm">
           Zu dieser Mail gibt es schon:{" "}

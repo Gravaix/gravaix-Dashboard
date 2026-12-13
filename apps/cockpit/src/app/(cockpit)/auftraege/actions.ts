@@ -87,7 +87,7 @@ export async function auftragAnlegen(_vorher: AuftragStand, form: FormData): Pro
       }));
   }
 
-  await prisma.auftrag.create({
+  const neu = await prisma.auftrag.create({
     data: {
       ...daten,
       ...mail,
@@ -95,6 +95,11 @@ export async function auftragAnlegen(_vorher: AuftragStand, form: FormData): Pro
       dateien: { create: dateien },
     },
   });
+  // Erkannte Anfrage zu dieser Mail ist damit erledigt
+  if (neu.mailMessageId) {
+    await prisma.mailAnalyse.updateMany({ where: { messageId: neu.mailMessageId }, data: { status: "UEBERNOMMEN", auftragId: neu.id } });
+    revalidatePath("/mails/anfragen");
+  }
   await deadlinesNachziehen();
   revalidatePath("/auftraege");
   redirect("/auftraege");

@@ -68,6 +68,13 @@ Danach die `.env` im Passwort-Manager aktualisieren (`cat ~/gravaix/infra/.env`)
 - Ändert sich das Passwort von info@gravaix.de, muss es auch in `infra/.env`
   geändert werden (Schritt 2 und 3 wiederholen).
 
+## Anfragen (KI)
+
+Unter **Mails → Anfragen (KI)** stehen Mails, die Claude als Kundenanfrage erkannt hat,
+mit Produkt, Menge, Gravur und Deadline. „Auftrag anlegen“ öffnet das Auftragsformular
+schon ausgefüllt. In der Mail selbst steht die Einschätzung oben als kurzer Kasten.
+Einrichten: `docs/ki-einrichten.md`.
+
 ## Mail-Regeln: Posteingang automatisch sortieren
 
 Unter **Mails → Mail-Regeln** (in der Seitenleiste, am Handy unter der Ordner-Auswahl).

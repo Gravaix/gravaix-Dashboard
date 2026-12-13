@@ -60,6 +60,10 @@ services:
       RADICALE_URL: http://radicale:5232
       RADICALE_USER: ${RADICALE_USER:-celiano}
       RADICALE_PASSWORD: ${RADICALE_PASSWORD:-}
+      # KI (Claude) für die Anfragen-Erkennung – nur der Worker bekommt den Schlüssel
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      KI_MODELL: ${KI_MODELL:-}
+      KI_MAX_PRO_TAG: ${KI_MAX_PRO_TAG:-}
     depends_on:
       postgres:
         condition: service_healthy

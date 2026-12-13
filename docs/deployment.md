@@ -54,6 +54,8 @@ Rechnungen im Posteingang) und gleicht alle 6 Stunden die Kalender ab. Jeden Mor
 ab 6 Uhr schreibt er einen Eintrag „Gravaix heute“ (was heute zu tun ist) in den
 Kalender „Termine“, mit Erinnerung um 7:30 Uhr. Außerdem sortiert er alle 10 Minuten
 den Posteingang nach den Mail-Regeln, die du übernommen hast (siehe `docs/mails.md`).
+Ist ein Anthropic-Schlüssel eingetragen, lässt er neue Mails alle 10 Minuten von Claude
+auf Kundenanfragen prüfen (siehe `docs/ki-einrichten.md`).
 Mails werden dabei **nie gelöscht und nie gesendet** – der Worker hat keine
 Zugangsdaten zum Senden.
 
