@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, FileText, Mail, Phone, Plus } from "lucide-react";
+import { FotoRaster } from "@/components/auftrag/foto-raster";
 import { KundeFormular } from "@/components/kunde/kunde-formular";
 import { KundeWerkzeuge } from "@/components/kunde/kunde-werkzeuge";
 import { PageHeader } from "@/components/page-header";
@@ -42,6 +43,7 @@ export default async function KundePage({ params, searchParams }: PageProps<"/ku
             preisCent: true,
             createdAt: true,
             angebote: { select: { id: true, nummer: true, datum: true, mwstSatz: true, positionen: true, status: true }, orderBy: { id: "desc" } },
+            dateien: { where: { art: "FOTO" }, select: { id: true, name: true, createdAt: true }, orderBy: { createdAt: "desc" } },
           },
         },
       },
@@ -53,6 +55,9 @@ export default async function KundePage({ params, searchParams }: PageProps<"/ku
   const erledigt = k.auftraege.filter((a) => a.status === "ERLEDIGT");
   const umsatz = erledigt.reduce((s, a) => s + (a.preisCent ?? 0), 0);
   const angebote = k.auftraege.flatMap((a) => a.angebote);
+  const fotos = k.auftraege
+    .flatMap((a) => a.dateien.map((d) => ({ ...d, auftrag: { id: a.id, titel: a.titel, kunde: k.name } })))
+    .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
   const ersterAuftrag = k.auftraege.at(-1)?.createdAt ?? k.createdAt;
   const kacheln = [
     { name: "Umsatz", wert: centZuEuroRund(umsatz) },
@@ -112,6 +117,17 @@ export default async function KundePage({ params, searchParams }: PageProps<"/ku
         </section>
 
         <div className="grid content-start gap-8">
+          {fotos.length > 0 && (
+            <section>
+              <h2 className="mb-3 text-base font-semibold">Fotos ({fotos.length})</h2>
+              <FotoRaster fotos={fotos.slice(0, 8)} ohneKunde />
+              {fotos.length > 8 && (
+                <Link href={`/galerie?q=${encodeURIComponent(k.name)}`} className="mt-2 inline-block text-sm text-muted-foreground underline underline-offset-2">
+                  Alle {fotos.length} Fotos in der Galerie
+                </Link>
+              )}
+            </section>
+          )}
           <section>
             <h2 className="mb-3 text-base font-semibold">Aufträge</h2>
             {k.auftraege.length === 0 ? (

@@ -77,7 +77,8 @@ Mails werden weiterhin nie ohne Celianos Klick versendet.
 - [ ] Angebote nachfassen: Status offen/angenommen/abgelehnt, Erinnerung nach 7 Tagen in „Heute zu tun“, vorbereitete Erinnerungsmail, Übersicht mit Annahmequote
 - [ ] Preisliste mit Beispielpreisen, Mengenrabatt, Preisrechner (Material, Rohertrag, Materialquote), Übernahme in Auftrag und Angebot (Anleitung: `docs/preise.md`)
 - [ ] Stundensatz aus der Finanzplanung (Betriebskosten + Privatbedarf ÷ Stunden), Arbeitszeit je Posten, Mindestpreis und Verdienst pro Stunde im Rechner
-- [ ] Fotos & Gravurdateien, Kundenfreigabe per Link, Laserparameter
+- [ ] Fotos vom fertigen Stück (Kamera am Handy, automatisch verkleinert, ohne Standortdaten), Galerie mit Suche, Fotos auf der Kundenkarte
+- [ ] Kundenfreigabe per Link, Laserparameter
 - [ ] Lager: Rohmaterial, Verpackung, Ersatz- und Verschleißteile mit Mindestbestand, Schnellbuchung −1/+1, Verlauf, Archiv und Nachbestell-Karte auf der Übersicht
 - [ ] Laserparameter-Datenbank: Material, Laser, Leistung, Geschwindigkeit, Frequenz, Fokus, Foto
 - [ ] Tagesbriefing jeden Morgen im Cockpit

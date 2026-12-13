@@ -11,11 +11,21 @@ als Karten in fünf Spalten: **Anfrage → Angebot → Produktion → Versand �
 - **Angaben:** Produkt, Menge, Gravur/Druck (Text, Schrift, Position …) und
   Preis gesamt (netto). Den Preis kannst du wie gewohnt tippen: `249,90`,
   `1.234,50` oder `12`. Bis Ende 2026 ist netto gleich Endpreis (Kleinunternehmer).
-- **Dateien:** Im geöffneten Auftrag unten „Dateien hinzufügen“ – Logos,
-  Druckvorlagen (SVG, PDF, AI, EPS …) oder Fotos, bis 25 MB pro Datei, mehrere
-  auf einmal. Bilder zeigen ein Vorschaubild, Antippen öffnet bzw. lädt herunter.
-  Das ✕ entfernt eine Datei (mit Rückfrage). Die Dateien liegen in der Datenbank
-  und sind damit im täglichen Backup und in der externen Kopie enthalten.
+- **Gravurdateien & Vorlagen:** Im geöffneten Auftrag unten „Dateien hinzufügen“ –
+  Logos, Gravurdateien (SVG, PDF, AI, EPS, LBRN …) oder Kundenfotos, bis 25 MB pro
+  Datei, mehrere auf einmal. Sie werden **nicht verändert**. Bilder zeigen ein
+  Vorschaubild, Antippen öffnet bzw. lädt herunter. Das ✕ entfernt eine Datei (mit
+  Rückfrage). Die Dateien liegen in der Datenbank und sind damit im täglichen Backup
+  und in der externen Kopie enthalten.
+- **Fotos vom fertigen Stück:** „Foto aufnehmen“ – am Handy kannst du direkt die
+  Kamera öffnen oder Fotos aus der Mediathek wählen. Ab Status „In Produktion“ steht
+  der Knopf am Handy ganz oben im Auftrag. Fotos werden automatisch gedreht, auf
+  2.400 Pixel verkleinert (ca. 0,3–1 MB) und ohne Standortdaten gespeichert. Bei
+  „Versand“ oder „Erledigt“ ohne Foto erinnert ein goldener Hinweis daran.
+  Ein Bild, das bei den Vorlagen gelandet ist, schiebt das Kamera-Symbol daneben
+  zu den Fotos.
+- **Galerie:** Aufträge → „Galerie“ zeigt alle Fotos, neueste zuerst, mit Suche
+  nach Produkt, Kunde oder Gravur. Die Kundenkarte zeigt die Fotos dieses Kunden.
 - **Weiterschieben:** Mit den Pfeilen unten auf der Karte eine Spalte nach links
   oder rechts.
 - **Bearbeiten:** Auf die Karte tippen. Dort lassen sich alle Angaben und der

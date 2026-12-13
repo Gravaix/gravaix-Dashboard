@@ -149,19 +149,29 @@ model Auftrag {
   @@map("auftrag")
 }
 
+enum DateiArt {
+  VORLAGE
+  FOTO
+}
+
 /// Logos, Druckvorlagen, Fotos zum Auftrag. Liegen in der Datenbank,
 /// damit sie automatisch im täglichen Backup (auch extern) enthalten sind.
 model AuftragDatei {
   id        Int      @id @default(autoincrement())
   auftragId Int
   auftrag   Auftrag  @relation(fields: [auftragId], references: [id], onDelete: Cascade)
+  /// VORLAGE = Gravurdatei/Logo/Druckvorlage (bleibt unverändert), FOTO = Foto vom fertigen Stück (wird verkleinert)
+  art       DateiArt @default(VORLAGE)
   name      String
   typ       String
   groesse   Int
   inhalt    Bytes
+  /// Kleines Vorschaubild (JPEG, max. 480 px) für Listen und Galerie
+  vorschau  Bytes?
   createdAt DateTime @default(now())
 
   @@index([auftragId])
+  @@index([art, createdAt])
   @@map("auftrag_datei")
 }
 

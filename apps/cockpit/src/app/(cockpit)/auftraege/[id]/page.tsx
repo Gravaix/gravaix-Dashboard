@@ -5,6 +5,8 @@ import { Mail, Users } from "lucide-react";
 import { auftragSpeichern } from "@/app/(cockpit)/auftraege/actions";
 import { AngebotListe } from "@/components/angebot/angebot-liste";
 import { AuftragDateien } from "@/components/auftrag/auftrag-dateien";
+import { DateiHochladen } from "@/components/auftrag/datei-hochladen";
+import { FOTO_FEHLER } from "@/lib/datei-typen";
 import { AuftragFormular } from "@/components/auftrag/auftrag-formular";
 import { AuftragLoeschen } from "@/components/auftrag/auftrag-loeschen";
 import { PageHeader } from "@/components/page-header";
@@ -27,12 +29,13 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
     // Ohne den Dateiinhalt – der wird erst beim Öffnen geladen.
     include: {
       angebote: { select: { id: true, nummer: true, datum: true, gueltigBis: true, mwstSatz: true, positionen: true, status: true }, orderBy: { id: "desc" } },
-      dateien: { select: { id: true, name: true, typ: true, groesse: true }, orderBy: { createdAt: "asc" } },
+      dateien: { select: { id: true, name: true, typ: true, groesse: true, art: true }, orderBy: { createdAt: "asc" } },
     },
   });
   if (!a) notFound();
   const kunden = await kundenVorschlaege();
   const hochgeladen = Number(suche.hochgeladen);
+  const fotoAnzahl = a.dateien.filter((d) => d.art === "FOTO").length;
 
   return (
     <>
@@ -49,6 +52,15 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
           <span className="text-muted-foreground">Kundenkarte:</span>
           <span className="truncate underline underline-offset-2">{a.kunde}</span>
         </Link>
+      )}
+      {(a.status === "PRODUKTION" || a.status === "VERSAND" || a.status === "ERLEDIGT") && (
+        // Am Handy liegt der Foto-Bereich weit unten – hier direkt die Kamera öffnen
+        <div className="mb-3 flex max-w-2xl items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm md:hidden">
+          <a href="#fotos" className="text-muted-foreground underline underline-offset-2">
+            {fotoAnzahl === 0 ? "Noch kein Foto vom fertigen Stück" : `${fotoAnzahl} ${fotoAnzahl === 1 ? "Foto" : "Fotos"} vom fertigen Stück`}
+          </a>
+          <DateiHochladen auftragId={a.id} art="FOTO" />
+        </div>
       )}
       {a.mailMessageId && (
         <Link
@@ -87,7 +99,15 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
       <AuftragDateien
         auftragId={a.id}
         dateien={a.dateien}
-        hinweis={hochgeladen > 0 ? `${hochgeladen === 1 ? "1 Datei" : `${hochgeladen} Dateien`} hochgeladen.` : undefined}
+        fertig={a.status === "VERSAND" || a.status === "ERLEDIGT"}
+        beiFotos={Boolean(suche.foto) || suche.fehler === FOTO_FEHLER}
+        hinweis={
+          hochgeladen > 0
+            ? suche.foto
+              ? `${hochgeladen === 1 ? "Foto" : `${hochgeladen} Fotos`} gespeichert – auch in der Galerie.`
+              : `${hochgeladen === 1 ? "1 Datei" : `${hochgeladen} Dateien`} hochgeladen.`
+            : undefined
+        }
         fehler={typeof suche.fehler === "string" ? suche.fehler : undefined}
       />
       <AuftragLoeschen id={a.id} titel={a.titel} />

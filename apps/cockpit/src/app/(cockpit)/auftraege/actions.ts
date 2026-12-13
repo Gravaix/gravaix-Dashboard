@@ -6,6 +6,7 @@ import type { AuftragStatus } from "@/generated/prisma/client";
 import { euroZuCent } from "@/lib/auftrag/geld";
 import { istQuelle, STATUS_WERTE } from "@/lib/auftrag/status";
 import { satzAusText } from "@/lib/auftrag/steuer";
+import { vorschauErstellen } from "@/lib/datei/bild";
 import { prisma } from "@/lib/db";
 import { kundeZuordnen } from "@/lib/kunde/kunde";
 import { deadlinesNachziehen } from "@/lib/kalender/deadlines";
@@ -157,6 +158,26 @@ export async function dateiEntfernen(form: FormData) {
   if (!Number.isInteger(id) || id < 1) throw new Error("Ungültige Datei");
   const datei = await prisma.auftragDatei.delete({ where: { id }, select: { auftragId: true } });
   revalidatePath(`/auftraege/${datei.auftragId}`);
+  revalidatePath("/galerie");
+}
+
+/** Datei zwischen „Gravurdatei/Vorlage“ und „Foto vom fertigen Stück“ verschieben. */
+export async function dateiArtSetzen(form: FormData) {
+  await angemeldet();
+  const id = Number(form.get("dateiId"));
+  const art = form.get("art") === "FOTO" ? "FOTO" : "VORLAGE";
+  if (!Number.isInteger(id) || id < 1) throw new Error("Ungültige Datei");
+  const datei = await prisma.auftragDatei.findUnique({ where: { id }, select: { auftragId: true, typ: true, vorschau: true } });
+  if (!datei) return;
+  if (art === "FOTO" && !datei.typ.startsWith("image/")) throw new Error("Nur Bilder können Fotos sein");
+  let vorschau: Uint8Array<ArrayBuffer> | null = null;
+  if (!datei.vorschau) {
+    const roh = await prisma.auftragDatei.findUnique({ where: { id }, select: { inhalt: true } });
+    vorschau = roh ? await vorschauErstellen(roh.inhalt, datei.typ) : null;
+  }
+  await prisma.auftragDatei.update({ where: { id }, data: { art, ...(vorschau ? { vorschau } : {}) } });
+  revalidatePath(`/auftraege/${datei.auftragId}`);
+  revalidatePath("/galerie");
 }
 
 /** Auftrag samt Dateien endgültig löschen (nach Rückfrage im Browser). Die verknüpfte Mail bleibt im Postfach. */
