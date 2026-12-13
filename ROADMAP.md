@@ -62,6 +62,7 @@ Ein Schritt gilt erst als erledigt, wenn er auf dem Server läuft und Celiano ih
 ## Gravaix-Hub: Automatisierung (Planung Dezember 2026)
 Ziel: Das Cockpit erledigt Routinearbeit selbst, Celiano schaut drüber und gibt frei.
 Mails werden weiterhin nie ohne Celianos Klick versendet.
+- [ ] Tagesplan „Heute zu tun“ auf der Übersicht (Deadlines, Plan-Termine, Anfragen, Angebote nachfassen, Lager, Belege) und jeden Morgen als Kalendereintrag mit Erinnerung um 7:30
 - [ ] Worker-Container (Hintergrundjobs): Rechnungs-PDFs alle 10 Min. aus dem Postfach holen, Liste „Belege für Lexware“ zum Abhaken, Kalender alle 6 Std. abgleichen, Lebenszeichen im Cockpit
 - [ ] Datenschutz-Entscheidung für die KI (Claude direkt mit AVV oder über EU-Rechenzentrum Frankfurt), Datenschutzerklärung ergänzen
 - [ ] KI-Sortierung: Mails in die bestehenden Ordner, Anfragen erkennen, Auftrag vorausfüllen (Claude API mit Ausgabenlimit)

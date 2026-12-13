@@ -11,6 +11,7 @@ import { prisma } from "@/lib/db";
 import { deadlinesAbgleichen } from "@/lib/kalender/deadlines";
 import { MailNichtEingerichtet } from "@/lib/mail/imap";
 import { KalenderNichtEingerichtet } from "@/lib/kalender/caldav";
+import { tagesplanEintragen } from "@/lib/tagesplan-kalender";
 import { JOBS, jobLaufen, type JobName } from "@/lib/worker/status";
 import { planTermineAbgleichen } from "@/lib/ziele/termine";
 
@@ -32,6 +33,14 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
       const p = await planTermineAbgleichen();
       if (d.fehlt || p.fehlt) return "Kalender „Aufträge“ oder „Termine“ fehlt – im Cockpit unter Kalender anlegen";
       return `Deadlines ${d.eingetragen}/${d.entfernt}, Plan-Termine ${p.eingetragen}/${p.entfernt} (eingetragen/entfernt)`;
+    } catch (fehler) {
+      if (fehler instanceof KalenderNichtEingerichtet) return "Kalender nicht eingerichtet – übersprungen";
+      throw fehler;
+    }
+  },
+  async tagesplan() {
+    try {
+      return await tagesplanEintragen();
     } catch (fehler) {
       if (fehler instanceof KalenderNichtEingerichtet) return "Kalender nicht eingerichtet – übersprungen";
       throw fehler;
