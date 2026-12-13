@@ -31,6 +31,7 @@ export type NeueMail = {
   text: string;
   /** Antwort auf diese Mail: setzt In-Reply-To/References, damit Apple Mail den Verlauf erkennt. */
   antwortAuf?: { pfad: string; uid: number };
+  anhaenge?: { name: string; typ: string; inhalt: Uint8Array }[];
 };
 
 export async function mailSenden(neu: NeueMail) {
@@ -51,6 +52,7 @@ export async function mailSenden(neu: NeueMail) {
     cc: neu.cc,
     subject: neu.betreff,
     text: neu.text,
+    attachments: neu.anhaenge?.map((a) => ({ filename: a.name, contentType: a.typ, content: Buffer.from(a.inhalt) })),
     date: new Date(),
     ...bezug,
   })

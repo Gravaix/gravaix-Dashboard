@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Mail } from "lucide-react";
 import { auftragSpeichern } from "@/app/(cockpit)/auftraege/actions";
+import { AngebotListe } from "@/components/angebot/angebot-liste";
 import { AuftragDateien } from "@/components/auftrag/auftrag-dateien";
 import { AuftragFormular } from "@/components/auftrag/auftrag-formular";
 import { AuftragLoeschen } from "@/components/auftrag/auftrag-loeschen";
@@ -23,7 +24,10 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
   const a = await prisma.auftrag.findUnique({
     where: { id },
     // Ohne den Dateiinhalt – der wird erst beim Öffnen geladen.
-    include: { dateien: { select: { id: true, name: true, typ: true, groesse: true }, orderBy: { createdAt: "asc" } } },
+    include: {
+      angebote: { select: { id: true, nummer: true, datum: true, gueltigBis: true, mwstSatz: true, positionen: true }, orderBy: { id: "desc" } },
+      dateien: { select: { id: true, name: true, typ: true, groesse: true }, orderBy: { createdAt: "asc" } },
+    },
   });
   if (!a) notFound();
   const hochgeladen = Number(suche.hochgeladen);
@@ -66,6 +70,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
           notizen: a.notizen ?? "",
         }}
       />
+      <AngebotListe auftragId={a.id} angebote={a.angebote} />
       <AuftragDateien
         auftragId={a.id}
         dateien={a.dateien}

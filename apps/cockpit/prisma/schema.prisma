@@ -131,6 +131,7 @@ model Auftrag {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   dateien      AuftragDatei[]
+  angebote     Angebot[]
 
   /// Verknüpfte Mail: Message-ID bleibt gleich, auch wenn die Mail verschoben wird
   mailMessageId String?
@@ -158,6 +159,53 @@ model AuftragDatei {
 
   @@index([auftragId])
   @@map("auftrag_datei")
+}
+
+// ---------------------------------------------------------------------------
+// Angebote als PDF
+
+/// Firmendaten für Briefkopf und Fußzeile (genau eine Zeile, id = 1).
+model Firmendaten {
+  id           Int      @id @default(1)
+  name         String   @default("Gravaix Lasermanufaktur")
+  inhaber      String   @default("")
+  strasse      String   @default("")
+  plzOrt       String   @default("")
+  telefon      String   @default("")
+  email        String   @default("")
+  web          String   @default("")
+  steuernummer String   @default("")
+  ustId        String   @default("")
+  bank         String   @default("")
+  iban         String   @default("")
+  bic          String   @default("")
+  updatedAt    DateTime @updatedAt
+
+  @@map("firmendaten")
+}
+
+/// Ein Angebot. Positionen als JSON: [{ text, menge, einzelCent }] (netto).
+model Angebot {
+  id           Int      @id @default(autoincrement())
+  /// AN-2026-001, pro Jahr fortlaufend
+  nummer       String   @unique
+  auftragId    Int?
+  auftrag      Auftrag? @relation(fields: [auftragId], references: [id], onDelete: SetNull)
+  kunde        String
+  /// Anschrift, mehrzeilig
+  kundeAdresse String?
+  datum        DateTime @db.Date
+  gueltigBis   DateTime @db.Date
+  /// Leer = Kleinunternehmer (§19 UStG)
+  mwstSatz     Int?
+  positionen   Json
+  einleitung   String?
+  schluss      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([auftragId])
+  @@map("angebot")
 }
 
 // ---------------------------------------------------------------------------

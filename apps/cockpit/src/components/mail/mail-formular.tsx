@@ -1,14 +1,23 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { Send, TriangleAlert } from "lucide-react";
+import { Paperclip, Send, TriangleAlert } from "lucide-react";
 import { adressVorschlaege, senden, type SendenStand } from "@/app/(cockpit)/mails/actions";
 import { AdressFeld, type Vorschlag } from "@/components/mail/adress-feld";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export type Vorlage = { an: string; cc: string; betreff: string; text: string; ordner?: string; uid?: number };
+export type Vorlage = {
+  an: string;
+  cc: string;
+  betreff: string;
+  text: string;
+  ordner?: string;
+  uid?: number;
+  /** Angebot, das als PDF angehängt wird */
+  angebot?: { id: number; datei: string };
+};
 
 /**
  * Mail schreiben. Senden geht nur in zwei Schritten: „Senden …“ zeigt erst eine
@@ -55,6 +64,7 @@ export function MailFormular({ vorlage }: { vorlage: Vorlage }) {
     >
       {vorlage.ordner && <input type="hidden" name="ordner" value={vorlage.ordner} />}
       {vorlage.uid && <input type="hidden" name="uid" value={vorlage.uid} />}
+      {vorlage.angebot && <input type="hidden" name="angebot" value={vorlage.angebot.id} />}
 
       <div className="grid gap-1.5">
         <Label htmlFor="an">An</Label>
@@ -88,6 +98,16 @@ export function MailFormular({ vorlage }: { vorlage: Vorlage }) {
         />
       </div>
 
+      {vorlage.angebot && (
+        <p className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm ring-1 ring-border">
+          <Paperclip className="size-4 shrink-0 text-brand" />
+          <a href={`/api/angebote/${vorlage.angebot.id}`} target="_blank" rel="noopener" className="min-w-0 truncate underline-offset-2 hover:underline">
+            {vorlage.angebot.datei}
+          </a>
+          <span className="ml-auto shrink-0 text-xs text-muted-foreground">wird angehängt</span>
+        </p>
+      )}
+
       {stand.fehler && (
         <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {stand.fehler}
@@ -109,6 +129,12 @@ export function MailFormular({ vorlage }: { vorlage: Vorlage }) {
               <dt className="w-16 shrink-0 text-muted-foreground">Betreff</dt>
               <dd className="min-w-0 break-words">{pruefen.betreff}</dd>
             </div>
+            {vorlage.angebot && (
+              <div className="flex gap-2">
+                <dt className="w-16 shrink-0 text-muted-foreground">Anhang</dt>
+                <dd className="min-w-0 break-words">{vorlage.angebot.datei}</dd>
+              </div>
+            )}
           </dl>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={laeuft}>
