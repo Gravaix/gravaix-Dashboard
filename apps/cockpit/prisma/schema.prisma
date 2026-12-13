@@ -187,6 +187,46 @@ model Kunde {
 }
 
 // ---------------------------------------------------------------------------
+// Preisliste und Rechner
+
+enum PreisArt {
+  ROHLING
+  GRAVUR
+  EINRICHTUNG
+  SONSTIGES
+}
+
+/// Ein Posten der Preisliste. Preise netto in Cent.
+model Preis {
+  id          Int      @id @default(autoincrement())
+  name        String
+  art         PreisArt @default(ROHLING)
+  /// Verkaufspreis netto
+  preisCent   Int
+  /// Einkaufspreis netto (für Materialkosten und Marge)
+  einkaufCent Int?
+  /// Fällt einmal pro Auftrag an (Einrichtung, Versand) statt je Stück; ohne Mengenrabatt
+  einmalig    Boolean  @default(false)
+  notiz       String?
+  archiviert  Boolean  @default(false)
+  sortierung  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([archiviert, art])
+  @@map("preis")
+}
+
+/// Mengenrabatt auf Stückpreise: ab abMenge Stück rabattProzent weniger.
+model PreisStaffel {
+  id            Int @id @default(autoincrement())
+  abMenge       Int @unique
+  rabattProzent Int
+
+  @@map("preis_staffel")
+}
+
+// ---------------------------------------------------------------------------
 // Angebote als PDF
 
 /// Firmendaten für Briefkopf und Fußzeile (genau eine Zeile, id = 1).

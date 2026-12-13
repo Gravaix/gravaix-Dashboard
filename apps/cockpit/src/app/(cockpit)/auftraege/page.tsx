@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText, Plus } from "lucide-react";
+import { Calculator, FileText, Plus } from "lucide-react";
 import { AuftragKarte } from "@/components/auftrag/auftrag-karte";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -49,10 +49,14 @@ export default async function AuftraegePage() {
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader title="Aufträge" description={`${offen.length} offen`} />
-        <div className="flex gap-2">
-          <Button variant="outline" nativeButton={false} render={<Link href="/angebote" />}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" nativeButton={false} render={<Link href="/preise/rechner" />} aria-label="Preisrechner">
+            <Calculator />
+            <span className="hidden sm:inline">Rechner</span>
+          </Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/angebote" />} aria-label="Angebote">
             <FileText />
-            Angebote
+            <span className="hidden sm:inline">Angebote</span>
           </Button>
           <Button nativeButton={false} render={<Link href="/auftraege/neu" />}>
             <Plus />

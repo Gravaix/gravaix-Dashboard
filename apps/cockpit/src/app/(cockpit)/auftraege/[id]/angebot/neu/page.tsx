@@ -9,6 +9,7 @@ import { centZuEingabe } from "@/lib/auftrag/geld";
 import { auftragNummer } from "@/lib/auftrag/status";
 import { heuteTag, satzZuText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
+import { preislisteFuerAngebot } from "@/lib/preis/liste";
 
 export const metadata: Metadata = { title: "Neues Angebot" };
 
@@ -17,6 +18,7 @@ export default async function NeuesAngebotPage({ params }: PageProps<"/auftraege
   if (!Number.isInteger(id) || id < 1) notFound();
   const [a, firma] = await Promise.all([prisma.auftrag.findUnique({ where: { id }, include: { kundeKartei: { select: { anschrift: true, ansprechpartner: true } } } }), firmendatenLaden()]);
   if (!a) notFound();
+  const preisliste = await preislisteFuerAngebot();
 
   // Erste Position aus dem Auftrag. Geht der Gesamtpreis nicht glatt durch die Menge auf, als Pauschale.
   const beschreibung = [a.produkt || a.titel, a.gravur && `Gravur: ${a.gravur}`].filter(Boolean).join("\n");
@@ -34,6 +36,7 @@ export default async function NeuesAngebotPage({ params }: PageProps<"/auftraege
       <PageHeader title="Neues Angebot" description={`Zu ${auftragNummer(a.id)} · ${a.titel}`} />
       {firmaUnvollstaendig(firma) && <FirmaHinweis />}
       <AngebotFormular
+        preisliste={preisliste}
         abbrechen={`/auftraege/${a.id}`}
         werte={{
           auftragId: a.id,

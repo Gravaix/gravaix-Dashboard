@@ -5,8 +5,9 @@ import { auftragAnlegen } from "@/app/(cockpit)/auftraege/actions";
 import { AuftragFormular, type AuftragMail, type AuftragWerte } from "@/components/auftrag/auftrag-formular";
 import { MailFehler } from "@/components/mail/mail-fehler";
 import { PageHeader } from "@/components/page-header";
+import { centZuEingabe } from "@/lib/auftrag/geld";
 import { auftragNummer } from "@/lib/auftrag/status";
-import { heuteTag, satzZuText, standardSatz } from "@/lib/auftrag/steuer";
+import { heuteTag, satzAusText, satzZuText, standardSatz } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
 import { kundenVorschlaege } from "@/lib/kunde/kunde";
 import { langDatum } from "@/lib/mail/format";
@@ -40,7 +41,29 @@ export default async function NeuerAuftragPage({ searchParams }: PageProps<"/auf
   if (!pfad) {
     const kundeId = Number(params.kunde);
     const kunde = Number.isInteger(kundeId) && kundeId > 0 ? await prisma.kunde.findUnique({ where: { id: kundeId } }) : null;
-    const werte = kunde ? { ...leer, kunde: kunde.name, kundeEmail: kunde.email ?? "" } : leer;
+    // Aus dem Preisrechner: Titel, Menge, Preis und Material übernehmen
+    const text = (name: string, max: number) => (typeof params[name] === "string" ? String(params[name]).slice(0, max) : "");
+    const cent = (name: string) => {
+      const n = Number(params[name]);
+      return Number.isInteger(n) && n >= 0 && n <= 100_000_000 ? centZuEingabe(n) : "";
+    };
+    const menge = Number(params.menge);
+    const ausRechner = {
+      titel: text("titel", 200),
+      produkt: text("produkt", 200),
+      gravur: text("gravur", 2000),
+      notizen: text("notizen", 5000),
+      menge: Number.isInteger(menge) && menge > 0 ? String(menge) : "",
+      preis: cent("preis"),
+      material: cent("material"),
+    };
+    const steuer = typeof params.steuer === "string" && satzAusText(params.steuer) !== undefined ? params.steuer : leer.steuer;
+    const werte: AuftragWerte = {
+      ...leer,
+      ...Object.fromEntries(Object.entries(ausRechner).filter(([, v]) => v !== "")),
+      steuer,
+      ...(kunde ? { kunde: kunde.name, kundeEmail: kunde.email ?? "" } : {}),
+    };
     return (
       <>
         <PageHeader title="Neuer Auftrag" description={kunde ? `Für ${kunde.name}` : undefined} />
