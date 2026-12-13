@@ -24,13 +24,13 @@ export const FARB_NAME: Record<Farbe, string> = {
 
 /** Tailwind-Klassen für das Fähnchen-Symbol */
 export const FARB_KLASSE: Record<Farbe, string> = {
-  rot: "text-red-600 fill-red-600",
-  orange: "text-orange-500 fill-orange-500",
-  gelb: "text-yellow-500 fill-yellow-400",
-  gruen: "text-green-600 fill-green-600",
-  blau: "text-blue-600 fill-blue-600",
-  lila: "text-purple-600 fill-purple-600",
-  grau: "text-gray-500 fill-gray-400",
+  rot: "text-red-400 fill-red-400",
+  orange: "text-orange-400 fill-orange-400",
+  gelb: "text-yellow-400 fill-yellow-400",
+  gruen: "text-green-400 fill-green-400",
+  blau: "text-blue-400 fill-blue-400",
+  lila: "text-purple-400 fill-purple-400",
+  grau: "text-gray-400 fill-gray-400",
 };
 
 /** Farbe aus den Markierungen einer Mail – null, wenn sie kein Fähnchen hat. */

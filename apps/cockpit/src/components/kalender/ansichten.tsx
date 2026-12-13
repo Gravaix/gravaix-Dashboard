@@ -95,7 +95,7 @@ export function MonatAnsicht({ termine, tage, monat }: { termine: Termin[]; tage
                 className={cn(
                   "mb-0.5 flex size-6 items-center justify-center rounded-full text-xs tabular-nums hover:bg-muted",
                   fremd && "text-muted-foreground",
-                  tag === jetzt && "bg-brand font-semibold text-white hover:bg-brand",
+                  tag === jetzt && "bg-brand font-semibold text-brand-foreground hover:bg-brand",
                 )}
               >
                 {Number(tag.slice(8))}
