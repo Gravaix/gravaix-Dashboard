@@ -1,4 +1,5 @@
 import "server-only";
+import { NACHFASSEN_TAGE, faelligeAngebote } from "@/lib/angebot/nachfassen";
 import { ABGESCHLOSSEN } from "@/lib/auftrag/status";
 import { prisma } from "@/lib/db";
 import { heute, tagPlus } from "@/lib/kalender/zeit";
@@ -13,8 +14,6 @@ import { jobStand } from "@/lib/worker/status";
 /** kurz + anzahl ergeben die Kurzfassung im Kalendertitel (z. B. „3 Anfragen“). */
 export type Punkt = { text: string; href: string; dringend: boolean; kurz: string; anzahl?: number };
 
-/** Ab so vielen Tagen ohne Bewegung ein Angebot nachfassen. */
-export const NACHFASSEN_TAGE = 7;
 
 function tageZwischen(von: string, bis: string) {
   return Math.round((Date.parse(`${bis}T00:00:00Z`) - Date.parse(`${von}T00:00:00Z`)) / 86_400_000);
@@ -28,17 +27,19 @@ export async function tagesplan(): Promise<Punkt[]> {
   const nachfassenBis = new Date(Date.now() - NACHFASSEN_TAGE * 86_400_000);
   const terminBis = new Date(`${tagPlus(tag, 7)}T00:00:00Z`);
 
-  const [deadlines, angebote, belege, vorschlaege, lager, termine, jobs, anfragen, erkannt] = await Promise.all([
+  const [deadlines, angebote, pdfAngebote, belege, vorschlaege, lager, termine, jobs, anfragen, erkannt] = await Promise.all([
     prisma.auftrag.findMany({
       where: { status: { notIn: ABGESCHLOSSEN }, deadline: { lte: morgen } },
       orderBy: [{ deadline: "asc" }, { id: "asc" }],
       select: { id: true, titel: true, kunde: true, deadline: true },
     }),
+    // Aufträge auf „Angebot“ ohne Angebot aus dem Cockpit (z. B. per Mail selbst geschrieben)
     prisma.auftrag.findMany({
-      where: { status: "ANGEBOT", updatedAt: { lt: nachfassenBis } },
+      where: { status: "ANGEBOT", updatedAt: { lt: nachfassenBis }, angebote: { none: {} } },
       orderBy: { updatedAt: "asc" },
       select: { id: true, kunde: true, titel: true, updatedAt: true },
     }),
+    faelligeAngebote(),
     prisma.beleg.count({ where: { status: "OFFEN" } }),
     prisma.mailRegel.count({ where: { status: "VORSCHLAG" } }),
     prisma.lagerArtikel.findMany({
@@ -76,6 +77,16 @@ export async function tagesplan(): Promise<Punkt[]> {
       dringend: eilig,
       kurz: "Neue Anfrage",
       anzahl: erkannt.length,
+    });
+  }
+  for (const a of pdfAngebote) {
+    punkte.push({
+      text: a.abhaken
+        ? `Angebot ${a.nummer} an ${a.kunde} (${a.hinweis}) – angenommen oder abgelehnt?`
+        : `Nachfassen: Angebot ${a.nummer} an ${a.kunde} (${a.hinweis})`,
+      href: `/angebote/${a.id}`,
+      dringend: a.dringend,
+      kurz: "Angebot",
     });
   }
   for (const a of angebote.slice(0, 5)) {

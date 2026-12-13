@@ -16,7 +16,7 @@ export type Vorlage = {
   ordner?: string;
   uid?: number;
   /** Angebot, das als PDF angehängt wird */
-  angebot?: { id: number; datei: string };
+  angebot?: { id: number; datei: string; nachfassen?: boolean };
 };
 
 /**
@@ -65,6 +65,7 @@ export function MailFormular({ vorlage }: { vorlage: Vorlage }) {
       {vorlage.ordner && <input type="hidden" name="ordner" value={vorlage.ordner} />}
       {vorlage.uid && <input type="hidden" name="uid" value={vorlage.uid} />}
       {vorlage.angebot && <input type="hidden" name="angebot" value={vorlage.angebot.id} />}
+      {vorlage.angebot?.nachfassen && <input type="hidden" name="nachfassen" value="1" />}
 
       <div className="grid gap-1.5">
         <Label htmlFor="an">An</Label>

@@ -7,7 +7,7 @@ import { KundeWerkzeuge } from "@/components/kunde/kunde-werkzeuge";
 import { PageHeader } from "@/components/page-header";
 import { Marke, type Ton } from "@/components/ton";
 import { Button } from "@/components/ui/button";
-import { angebotSummen, datumText, positionenLesen } from "@/lib/angebot/angebot";
+import { ANGEBOT_STATUS, angebotSummen, datumText, positionenLesen } from "@/lib/angebot/angebot";
 import { centZuEuro, centZuEuroRund } from "@/lib/auftrag/geld";
 import { auftragNummer, statusName } from "@/lib/auftrag/status";
 import { prisma } from "@/lib/db";
@@ -41,7 +41,7 @@ export default async function KundePage({ params, searchParams }: PageProps<"/ku
             status: true,
             preisCent: true,
             createdAt: true,
-            angebote: { select: { id: true, nummer: true, datum: true, mwstSatz: true, positionen: true }, orderBy: { id: "desc" } },
+            angebote: { select: { id: true, nummer: true, datum: true, mwstSatz: true, positionen: true, status: true }, orderBy: { id: "desc" } },
           },
         },
       },
@@ -148,6 +148,7 @@ export default async function KundePage({ params, searchParams }: PageProps<"/ku
                         <span className="block text-sm font-medium">{a.nummer}</span>
                         <span className="block text-xs text-muted-foreground">{datumText(a.datum)}</span>
                       </span>
+                      <Marke ton={ANGEBOT_STATUS[a.status].ton}>{ANGEBOT_STATUS[a.status].name}</Marke>
                       <span className="text-sm font-semibold tabular-nums">{centZuEuro(angebotSummen(positionenLesen(a.positionen), a.mwstSatz).brutto)}</span>
                     </Link>
                   </li>

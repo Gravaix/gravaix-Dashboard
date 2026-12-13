@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Download, FileText, Send } from "lucide-react";
 import { AngebotFormular } from "@/components/angebot/angebot-formular";
+import { AngebotStatusLeiste } from "@/components/angebot/angebot-status";
 import { AngebotLoeschen } from "@/components/angebot/angebot-loeschen";
 import { FirmaHinweis } from "@/components/angebot/firma-hinweis";
 import { PageHeader } from "@/components/page-header";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { mengeText, positionenLesen } from "@/lib/angebot/angebot";
 import { firmaUnvollstaendig, firmendatenLaden } from "@/lib/angebot/firma";
 import { centZuEingabe } from "@/lib/auftrag/geld";
-import { auftragNummer } from "@/lib/auftrag/status";
+import { ABGESCHLOSSEN, auftragNummer } from "@/lib/auftrag/status";
 import { satzZuText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
 
@@ -23,7 +24,7 @@ export default async function AngebotPage({ params, searchParams }: PageProps<"/
   const suche = await searchParams;
   if (!Number.isInteger(id) || id < 1) notFound();
   const [a, firma] = await Promise.all([
-    prisma.angebot.findUnique({ where: { id }, include: { auftrag: { select: { id: true, titel: true } } } }),
+    prisma.angebot.findUnique({ where: { id }, include: { auftrag: { select: { id: true, titel: true, status: true } } } }),
     firmendatenLaden(),
   ]);
   if (!a) notFound();
@@ -60,6 +61,7 @@ export default async function AngebotPage({ params, searchParams }: PageProps<"/
           {hinweis}
         </p>
       )}
+      <AngebotStatusLeiste a={a} auftragFertig={!!a.auftrag && ABGESCHLOSSEN.includes(a.auftrag.status)} />
       {firmaUnvollstaendig(firma) && <FirmaHinweis />}
       {a.auftrag && (
         <p className="mb-5 text-sm">

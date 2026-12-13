@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { istFarbe } from "@/lib/mail/faehnchen";
 import { adressbuchLaden, faehnchenSetzen, gelesenSetzen, ordnerListe, verschiebeZiele, verschieben, type Kontakt } from "@/lib/mail/imap";
@@ -95,6 +96,18 @@ export async function senden(_vorher: SendenStand, form: FormData): Promise<Send
 
   revalidatePath("/mails");
   const extra = { gesendet: hinweise.length ? "teilweise" : "1" };
+  if (angebotId) {
+    // Für „Nachfassen“ merken, wann zuletzt etwas an den Kunden ging
+    const nachfassen = form.get("nachfassen") === "1";
+    const a = await prisma.angebot.findUnique({ where: { id: angebotId }, select: { gesendetAm: true } });
+    if (a) {
+      await prisma.angebot.update({
+        where: { id: angebotId },
+        data: nachfassen ? { nachgefasstAm: new Date(), nachgefasst: { increment: 1 } } : { gesendetAm: a.gesendetAm ?? new Date() },
+      });
+    }
+    revalidatePath("/");
+  }
   if (angebotId) redirect(`/angebote/${angebotId}?gesendet=${extra.gesendet}`);
   redirect(antwortAuf ? nachrichtLink(antwortAuf.pfad, antwortAuf.uid, extra) : mailLink("INBOX", extra));
 }
