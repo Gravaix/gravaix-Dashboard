@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarPlus, ClipboardList, ClipboardPlus, ImageOff, Paperclip, Reply, ReplyAll } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ClipboardList, ClipboardPlus, ImageOff, Paperclip, Reply, ReplyAll, Sparkles } from "lucide-react";
 import { MailFehler } from "@/components/mail/mail-fehler";
 import { VerlaufListe } from "@/components/mail/verlauf-liste";
 import { GelesenKnopf } from "@/components/mail/gelesen-knopf";
@@ -57,6 +57,17 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
       })
     : [];
 
+  // Einschätzung der Anfragen-Erkennung (Claude), falls die Mail schon geprüft wurde
+  const ki = mail.messageId ? await prisma.mailAnalyse.findUnique({ where: { messageId: mail.messageId } }) : null;
+  const kiAngaben = ki?.istAnfrage
+    ? [
+        ki.produkt,
+        ki.menge ? `${ki.menge} Stück` : null,
+        ki.gravur ? `Gravur: ${ki.gravur}` : null,
+        ki.deadline ? `bis ${ki.deadline.toLocaleDateString("de-DE", { timeZone: "UTC" })}` : null,
+      ].filter(Boolean)
+    : [];
+
   const hatBilder = !!mail.html && /<img\b[^>]*\bsrc\s*=\s*["']?https?:/i.test(mail.html);
 
   return (
@@ -108,6 +119,18 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
               {auftragNummer(a.id)} · {a.titel}
             </Link>
           ))}
+        </div>
+      )}
+      {ki && (
+        <div className={`flex gap-2 rounded-lg px-3 py-2 text-sm ${ki.istAnfrage ? "border border-brand/40" : "bg-muted text-muted-foreground"}`}>
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0 break-words">
+            <p>
+              <span className="font-medium">{ki.istAnfrage ? "Kundenanfrage" : "Keine Kundenanfrage"}</span>
+              {ki.zusammenfassung ? ` – ${ki.zusammenfassung}` : ""}
+            </p>
+            {kiAngaben.length > 0 && <p className="text-muted-foreground">{kiAngaben.join(" · ")}</p>}
+          </div>
         </div>
       )}
       <GesendetHinweis wert={params.gesendet} />

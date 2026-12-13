@@ -9,6 +9,7 @@ export const JOBS = {
   kalender: { name: "Kalender abgleichen", alleMinuten: 360 },
   tagesplan: { name: "Tagesplan im Kalender", alleMinuten: 30 },
   sortieren: { name: "Posteingang sortieren", alleMinuten: 10 },
+  anfragen: { name: "Anfragen erkennen (KI)", alleMinuten: 10 },
   lernen: { name: "Mail-Regeln lernen", alleMinuten: 1440 },
 } as const;
 

@@ -28,7 +28,7 @@ export async function tagesplan(): Promise<Punkt[]> {
   const nachfassenBis = new Date(Date.now() - NACHFASSEN_TAGE * 86_400_000);
   const terminBis = new Date(`${tagPlus(tag, 7)}T00:00:00Z`);
 
-  const [deadlines, angebote, belege, vorschlaege, lager, termine, jobs, anfragen] = await Promise.all([
+  const [deadlines, angebote, belege, vorschlaege, lager, termine, jobs, anfragen, erkannt] = await Promise.all([
     prisma.auftrag.findMany({
       where: { status: { notIn: ABGESCHLOSSEN }, deadline: { lte: morgen } },
       orderBy: [{ deadline: "asc" }, { id: "asc" }],
@@ -49,6 +49,7 @@ export async function tagesplan(): Promise<Punkt[]> {
     prisma.planTermin.findMany({ where: { erledigt: false, datum: { lte: terminBis } }, orderBy: [{ datum: "asc" }, { id: "asc" }] }),
     jobStand(),
     neueAnfragen(0).catch(() => null),
+    prisma.mailAnalyse.findMany({ where: { status: "NEU" }, select: { deadline: true } }),
   ]);
 
   const punkte: Punkt[] = [];
@@ -65,6 +66,17 @@ export async function tagesplan(): Promise<Punkt[]> {
   }
   if (anfragen && anfragen.anzahl > 0) {
     punkte.push({ text: `${mehrzahl(anfragen.anzahl, "ungelesene Anfrage", "ungelesene Anfragen")} im Postfach`, href: "/mails", dringend: false, kurz: "Anfrage", anzahl: anfragen.anzahl });
+  }
+  if (erkannt.length > 0) {
+    // Dringend, wenn ein Kunde etwas in den nächsten 7 Tagen braucht
+    const eilig = erkannt.some((a) => a.deadline && a.deadline <= terminBis);
+    punkte.push({
+      text: `${mehrzahl(erkannt.length, "erkannte Anfrage", "erkannte Anfragen")} ohne Auftrag${eilig ? " – eine mit naher Deadline" : ""}`,
+      href: "/mails/anfragen",
+      dringend: eilig,
+      kurz: "Neue Anfrage",
+      anzahl: erkannt.length,
+    });
   }
   for (const a of angebote.slice(0, 5)) {
     const n = Math.floor((Date.now() - a.updatedAt.getTime()) / 86_400_000);
@@ -95,6 +107,6 @@ export async function tagesplan(): Promise<Punkt[]> {
 export function kurzfassung(punkte: Punkt[]) {
   const zaehler = new Map<string, number>();
   for (const p of punkte) zaehler.set(p.kurz, (zaehler.get(p.kurz) ?? 0) + (p.anzahl ?? 1));
-  const mehr: Record<string, string> = { Deadline: "Deadlines", "Plan-Termin": "Plan-Termine", Anfrage: "Anfragen", Angebot: "Angebote", Lager: "Lager", Beleg: "Belege", Worker: "Worker", "Mail-Regel": "Mail-Regeln" };
-  return [...zaehler].map(([k, n]) => (k === "Lager" || k === "Worker" ? k : n === 1 ? `1 ${k}` : `${n} ${mehr[k]}`)).join(" · ");
+  const mehr: Record<string, string> = { Deadline: "Deadlines", "Plan-Termin": "Plan-Termine", Anfrage: "Anfragen", "Neue Anfrage": "neue Anfragen", Angebot: "Angebote", Lager: "Lager", Beleg: "Belege", Worker: "Worker", "Mail-Regel": "Mail-Regeln" };
+  return [...zaehler].map(([k, n]) => (k === "Lager" || k === "Worker" ? k : n === 1 ? `1 ${k === "Neue Anfrage" ? "neue Anfrage" : k}` : `${n} ${mehr[k]}`)).join(" · ");
 }

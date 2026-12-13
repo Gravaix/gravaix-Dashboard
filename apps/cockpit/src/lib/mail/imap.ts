@@ -693,3 +693,83 @@ export async function ausPosteingangVerschieben(gruppen: Map<string, number[]>) 
     true,
   );
 }
+
+// ---------------------------------------------------------------------------
+// KI-Prüfung: neue Mails in Posteingang und „1 Kunden & Anfragen“
+
+export type PruefMail = {
+  pfad: string;
+  uid: number;
+  messageId: string;
+  absender: string;
+  absenderName: string;
+  betreff: string;
+  datum: Date | null;
+  text: string;
+  anhaenge: string[];
+};
+
+/**
+ * Mails seit `seit` aus Posteingang und „1 Kunden & Anfragen“ (ohne Unterordner), die noch
+ * nicht geprüft wurden. Ausgelassen werden eigene Mails, Newsletter/Verteiler und
+ * automatische Mails (Abwesenheitsnotizen, Systemmails). Nur lesend; höchstens `max` Mails.
+ */
+export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: number): Promise<PruefMail[]> {
+  const eigene = (process.env.MAIL_USER ?? "").toLowerCase();
+  return mitPostfach(async (c) => {
+    const ordner = (await c.list())
+      .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
+      .filter((o) => o.specialUse === "\\Inbox" || /^1\s/.test(o.name));
+    const kandidaten: { pfad: string; uid: number; datum: number }[] = [];
+    for (const o of ordner) {
+      const lock = await c.getMailboxLock(o.path, { readOnly: true });
+      try {
+        const uids = (await c.search({ since: seit }, { uid: true })) || [];
+        if (!uids.length) continue;
+        const felder = { uid: true, envelope: true, internalDate: true, headers: ["list-unsubscribe", "list-id", "precedence", "auto-submitted"] };
+        for await (const m of c.fetch(uids.join(","), felder, { uid: true })) {
+          const id = m.envelope?.messageId;
+          const von = m.envelope?.from?.[0]?.address?.toLowerCase() ?? "";
+          if (!id || bekannt.has(id) || !von || von === eigene) continue;
+          const kopf = m.headers?.toString("utf8").toLowerCase() ?? "";
+          if (/^(list-unsubscribe|list-id):/m.test(kopf)) continue;
+          if (/^precedence:\s*(bulk|list|junk)/m.test(kopf)) continue;
+          if (/^auto-submitted:\s*(?!no\b)/m.test(kopf)) continue;
+          if (/^(no-?reply|noreply|mailer-daemon|postmaster)@/.test(von)) continue;
+          const datum = m.envelope?.date ?? m.internalDate;
+          kandidaten.push({ pfad: o.path, uid: m.uid, datum: datum ? new Date(datum).getTime() : 0 });
+        }
+      } finally {
+        lock.release();
+      }
+    }
+
+    // Älteste zuerst, damit beim Nachholen nichts übersprungen wird
+    kandidaten.sort((a, b) => a.datum - b.datum);
+    const ergebnis: PruefMail[] = [];
+    for (const k of kandidaten.slice(0, max)) {
+      const lock = await c.getMailboxLock(k.pfad, { readOnly: true });
+      try {
+        const m = await c.fetchOne(String(k.uid), { uid: true, source: true }, { uid: true });
+        if (!m || !m.source) continue;
+        const mail = await simpleParser(m.source);
+        const von = mail.from?.value[0];
+        if (!mail.messageId) continue;
+        ergebnis.push({
+          pfad: k.pfad,
+          uid: k.uid,
+          messageId: mail.messageId,
+          absender: von?.address?.toLowerCase() ?? "",
+          absenderName: von?.name || von?.address || "",
+          betreff: mail.subject || "(kein Betreff)",
+          datum: mail.date ?? null,
+          text: mail.text ?? "",
+          anhaenge: mail.attachments.filter((a) => !(a.related && a.cid)).map((a) => a.filename || a.contentType),
+        });
+      } finally {
+        lock.release();
+      }
+    }
+    return ergebnis;
+  });
+}

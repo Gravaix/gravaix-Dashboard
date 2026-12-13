@@ -3,7 +3,8 @@
 // Image wie das Cockpit und nutzt dieselben Bausteine (Datenbank, Postfach, Kalender).
 //
 // Feste Regeln gelten hier genauso: Mails werden nie gelöscht und nie versendet. Verschoben
-// wird nur nach Mail-Regeln, die Celiano im Cockpit übernommen hat.
+// wird nur nach Mail-Regeln, die Celiano im Cockpit übernommen hat. Die KI (Claude) liest neue
+// Mails nur und schreibt ihr Ergebnis in die Datenbank – Aufträge legt Celiano selbst an.
 //
 // Starten (im Container):  npm run worker
 // Einmal alles laufen lassen und beenden (zum Testen):  npm run worker -- --einmal
@@ -12,6 +13,8 @@ import { prisma } from "@/lib/db";
 import { deadlinesAbgleichen } from "@/lib/kalender/deadlines";
 import { MailNichtEingerichtet } from "@/lib/mail/imap";
 import { posteingangSortieren, regelnLernen } from "@/lib/mail/regeln";
+import { anfragenErkennen } from "@/lib/ki/anfragen";
+import { KiNichtEingerichtet, kiEingerichtet, kiFehlertext } from "@/lib/ki/claude";
 import { KalenderNichtEingerichtet } from "@/lib/kalender/caldav";
 import { tagesplanEintragen } from "@/lib/tagesplan-kalender";
 import { JOBS, jobLaufen, type JobName } from "@/lib/worker/status";
@@ -47,6 +50,18 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
     } catch (fehler) {
       if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
       throw fehler;
+    }
+  },
+  async anfragen() {
+    if (!kiEingerichtet()) return "KI nicht eingerichtet (ANTHROPIC_API_KEY fehlt) – übersprungen";
+    try {
+      const r = await anfragenErkennen();
+      if (r.gebremst) return "Tageslimit für KI-Prüfungen erreicht (KI_MAX_PRO_TAG) – Pause bis morgen";
+      return `${r.geprueft === 1 ? "1 Mail" : `${r.geprueft} Mails`} geprüft, ${r.anfragen === 1 ? "1 Anfrage" : `${r.anfragen} Anfragen`} erkannt`;
+    } catch (fehler) {
+      if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
+      if (fehler instanceof KiNichtEingerichtet) return "KI nicht eingerichtet – übersprungen";
+      throw new Error(kiFehlertext(fehler));
     }
   },
   async lernen() {
