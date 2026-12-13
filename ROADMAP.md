@@ -75,7 +75,8 @@ Mails werden weiterhin nie ohne Celianos Klick versendet.
 - [ ] Angebote als PDF: Firmendaten unter Einstellungen, Angebot aus dem Auftrag (Positionen, Nummer AN-JJJJ-NNN, MwSt.-Umschaltung), PDF mit Briefkopf, per Mail mit Anhang (nur per Klick) (Anleitung: `docs/angebote.md`)
 - [ ] Kundenkartei: Kunden automatisch aus Aufträgen, Kontakt, Anschrift für Angebote, Umsatz, Zusammenführen (Anleitung: `docs/kunden.md`)
 - [ ] Angebote nachfassen: Status offen/angenommen/abgelehnt, Erinnerung nach 7 Tagen in „Heute zu tun“, vorbereitete Erinnerungsmail, Übersicht mit Annahmequote
-- [ ] Preisliste/Kalkulator, Fotos & Gravurdateien, Kundenfreigabe per Link, Laserparameter
+- [ ] Preisliste mit Beispielpreisen, Mengenrabatt, Preisrechner (Material, Rohertrag, Materialquote), Übernahme in Auftrag und Angebot (Anleitung: `docs/preise.md`)
+- [ ] Fotos & Gravurdateien, Kundenfreigabe per Link, Laserparameter
 - [ ] Lager: Rohmaterial, Verpackung, Ersatz- und Verschleißteile mit Mindestbestand, Schnellbuchung −1/+1, Verlauf, Archiv und Nachbestell-Karte auf der Übersicht
 - [ ] Laserparameter-Datenbank: Material, Laser, Leistung, Geschwindigkeit, Frequenz, Fokus, Foto
 - [ ] Tagesbriefing jeden Morgen im Cockpit

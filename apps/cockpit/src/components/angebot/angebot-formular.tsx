@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MAX_POSITIONEN, angebotSummen, mengeAusText } from "@/lib/angebot/angebot";
-import { centZuEuro, euroZuCent } from "@/lib/auftrag/geld";
+import { centZuEingabe, centZuEuro, euroZuCent } from "@/lib/auftrag/geld";
 import { KLEINUNTERNEHMER_BIS, STEUER_OPTIONEN, satzAusText } from "@/lib/auftrag/steuer";
 
 /** Eine Zeile im Formular – Menge und Preis als Text, wie eingetippt. */
@@ -39,7 +39,10 @@ function zeilenCent(p: PositionEingabe) {
   return menge === null || einzel === null || Number.isNaN(einzel) ? null : Math.round(menge * einzel);
 }
 
-export function AngebotFormular({ werte, abbrechen }: { werte: AngebotWerte; abbrechen: string }) {
+/** Posten aus der Preisliste zum Einfügen ins Angebot */
+export type ListenPosten = { id: number; name: string; preisCent: number; einmalig: boolean };
+
+export function AngebotFormular({ werte, abbrechen, preisliste = [] }: { werte: AngebotWerte; abbrechen: string; preisliste?: ListenPosten[] }) {
   const [stand, ausfuehren, laeuft] = useActionState<AngebotStand, FormData>(angebotSpeichern, {});
   const [positionen, setPositionen] = useState<PositionEingabe[]>(werte.positionen.length ? werte.positionen : [LEER]);
   const [steuer, setSteuer] = useState(werte.steuer);
@@ -180,16 +183,41 @@ export function AngebotFormular({ werte, abbrechen }: { werte: AngebotWerte; abb
             </div>
           );
         })}
-        <Button
-          type="button"
-          variant="outline"
-          className="justify-self-start"
-          disabled={positionen.length >= MAX_POSITIONEN}
-          onClick={() => setPositionen((alt) => [...alt, LEER])}
-        >
-          <Plus />
-          Position hinzufügen
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={positionen.length >= MAX_POSITIONEN}
+            onClick={() => setPositionen((alt) => [...alt, LEER])}
+          >
+            <Plus />
+            Position hinzufügen
+          </Button>
+          {preisliste.length > 0 && (
+            <select
+              aria-label="Position aus der Preisliste"
+              value=""
+              disabled={positionen.length >= MAX_POSITIONEN}
+              onChange={(e) => {
+                const p = preisliste.find((x) => String(x.id) === e.target.value);
+                if (!p) return;
+                // Stückpreise mit der Menge der ersten Position, Einmaliges mit 1
+                const menge = p.einmalig ? "1" : positionen[0]?.menge || "1";
+                const neu = { text: p.name, menge, einzel: centZuEingabe(p.preisCent) };
+                setPositionen((alt) => (alt.length === 1 && !alt[0].text && !alt[0].einzel ? [neu] : [...alt, neu]));
+              }}
+              className="h-8 max-w-full rounded-lg border bg-background px-2 text-sm"
+            >
+              <option value="">Aus Preisliste …</option>
+              {preisliste.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} – {centZuEuro(p.preisCent)}
+                  {p.einmalig ? " (einmalig)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </fieldset>
 
       <div className="grid justify-end gap-1 text-right text-sm tabular-nums">

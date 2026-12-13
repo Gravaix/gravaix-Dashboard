@@ -14,6 +14,7 @@ import { centZuEingabe } from "@/lib/auftrag/geld";
 import { ABGESCHLOSSEN, auftragNummer } from "@/lib/auftrag/status";
 import { satzZuText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
+import { preislisteFuerAngebot } from "@/lib/preis/liste";
 
 export const metadata: Metadata = { title: "Angebot" };
 
@@ -28,6 +29,7 @@ export default async function AngebotPage({ params, searchParams }: PageProps<"/
     firmendatenLaden(),
   ]);
   if (!a) notFound();
+  const preisliste = await preislisteFuerAngebot();
   const hinweis = suche.neu
     ? `Angebot ${a.nummer} angelegt.`
     : suche.gesendet === "1"
@@ -71,6 +73,7 @@ export default async function AngebotPage({ params, searchParams }: PageProps<"/
         </p>
       )}
       <AngebotFormular
+        preisliste={preisliste}
         abbrechen={a.auftrag ? `/auftraege/${a.auftrag.id}` : "/auftraege"}
         werte={{
           id: a.id,
