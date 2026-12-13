@@ -67,7 +67,7 @@ Mails werden weiterhin nie ohne Celianos Klick versendet.
 - [ ] KI-Sortierung: Mails in die bestehenden Ordner, Anfragen erkennen, Auftrag vorausfüllen (Claude API mit Ausgabenlimit)
 - [ ] Antwortentwürfe zu Anfragen, Versand nur per Klick
 - [ ] Lexware Office (ab Januar 2027, Tarif XL mit Public API): Eingangsrechnungen automatisch als Beleg hochladen, Rechnungsumsatz ins Ziele-Dashboard
-- [ ] Lager: Rohmaterial, Verpackung, Ersatz- und Verschleißteile mit Mindestbestand und Nachbestell-Hinweis
+- [ ] Lager: Rohmaterial, Verpackung, Ersatz- und Verschleißteile mit Mindestbestand, Schnellbuchung −1/+1, Verlauf, Archiv und Nachbestell-Karte auf der Übersicht
 - [ ] Laserparameter-Datenbank: Material, Laser, Leistung, Geschwindigkeit, Frequenz, Fokus, Foto
 - [ ] Tagesbriefing jeden Morgen im Cockpit
 - [ ] Marketing: Besucherzahlen der Webseite, Content-Plan, Budget gegen Plan
