@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { auftragNummer } from "@/lib/auftrag/status";
 import { heuteTag, satzZuText, standardSatz } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
+import { kundenVorschlaege } from "@/lib/kunde/kunde";
 import { langDatum } from "@/lib/mail/format";
 import { mailFinden, mailLesen, vorschau } from "@/lib/mail/imap";
 
@@ -33,13 +34,17 @@ export default async function NeuerAuftragPage({ searchParams }: PageProps<"/auf
   let pfad = typeof params.ordner === "string" ? params.ordner : "";
   let uid = Number(params.uid);
   const leer: AuftragWerte = { ...LEER, steuer: satzZuText(standardSatz(heuteTag())) };
+  const kunden = await kundenVorschlaege();
 
-  // Neuer Auftrag ohne Mail
+  // Neuer Auftrag ohne Mail – aus der Kundenkartei mit vorbelegtem Kunden
   if (!pfad) {
+    const kundeId = Number(params.kunde);
+    const kunde = Number.isInteger(kundeId) && kundeId > 0 ? await prisma.kunde.findUnique({ where: { id: kundeId } }) : null;
+    const werte = kunde ? { ...leer, kunde: kunde.name, kundeEmail: kunde.email ?? "" } : leer;
     return (
       <>
-        <PageHeader title="Neuer Auftrag" />
-        <AuftragFormular aktion={auftragAnlegen} knopf="Auftrag anlegen" werte={leer} />
+        <PageHeader title="Neuer Auftrag" description={kunde ? `Für ${kunde.name}` : undefined} />
+        <AuftragFormular aktion={auftragAnlegen} knopf="Auftrag anlegen" werte={werte} kunden={kunden} />
       </>
     );
   }
@@ -117,7 +122,7 @@ export default async function NeuerAuftragPage({ searchParams }: PageProps<"/auf
           ))}
         </p>
       )}
-      <AuftragFormular aktion={auftragAnlegen} knopf="Auftrag anlegen" werte={werte} mail={auftragMail} />
+      <AuftragFormular aktion={auftragAnlegen} knopf="Auftrag anlegen" werte={werte} mail={auftragMail} kunden={kunden} />
     </>
   );
 }

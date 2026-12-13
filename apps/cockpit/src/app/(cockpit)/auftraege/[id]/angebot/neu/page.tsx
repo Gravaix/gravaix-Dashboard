@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Neues Angebot" };
 export default async function NeuesAngebotPage({ params }: PageProps<"/auftraege/[id]/angebot/neu">) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
-  const [a, firma] = await Promise.all([prisma.auftrag.findUnique({ where: { id } }), firmendatenLaden()]);
+  const [a, firma] = await Promise.all([prisma.auftrag.findUnique({ where: { id }, include: { kundeKartei: { select: { anschrift: true, ansprechpartner: true } } } }), firmendatenLaden()]);
   if (!a) notFound();
 
   // Erste Position aus dem Auftrag. Geht der Gesamtpreis nicht glatt durch die Menge auf, als Pauschale.
@@ -38,7 +38,9 @@ export default async function NeuesAngebotPage({ params }: PageProps<"/auftraege
         werte={{
           auftragId: a.id,
           kunde: a.kunde,
-          kundeAdresse: "",
+          kundeAdresse: [a.kundeKartei?.ansprechpartner && `z. Hd. ${a.kundeKartei.ansprechpartner}`, a.kundeKartei?.anschrift]
+            .filter(Boolean)
+            .join("\n"),
           datum: heute,
           gueltigBis: tagPlus(heute, GUELTIG_TAGE),
           steuer: satzZuText(a.mwstSatz),

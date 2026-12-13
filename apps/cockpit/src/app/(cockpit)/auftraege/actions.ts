@@ -7,6 +7,7 @@ import { euroZuCent } from "@/lib/auftrag/geld";
 import { istQuelle, STATUS_WERTE } from "@/lib/auftrag/status";
 import { satzAusText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
+import { kundeZuordnen } from "@/lib/kunde/kunde";
 import { deadlinesNachziehen } from "@/lib/kalender/deadlines";
 import { mailFuerAuftrag } from "@/lib/mail/imap";
 import { getSession } from "@/lib/session";
@@ -90,6 +91,7 @@ export async function auftragAnlegen(_vorher: AuftragStand, form: FormData): Pro
   const neu = await prisma.auftrag.create({
     data: {
       ...daten,
+      kundeId: await kundeZuordnen(daten.kunde, daten.kundeEmail),
       ...mail,
       erledigtAm: daten.status === "ERLEDIGT" ? new Date() : null,
       dateien: { create: dateien },
@@ -102,6 +104,7 @@ export async function auftragAnlegen(_vorher: AuftragStand, form: FormData): Pro
   }
   await deadlinesNachziehen();
   revalidatePath("/auftraege");
+  revalidatePath("/kunden");
   redirect("/auftraege");
 }
 
@@ -116,7 +119,11 @@ export async function auftragSpeichern(_vorher: AuftragStand, form: FormData): P
   if (!vorher) return { fehler: "Diesen Auftrag gibt es nicht mehr." };
   await prisma.auftrag.update({
     where: { id },
-    data: { ...daten, erledigtAm: erledigtAm(vorher, daten.status ?? vorher.status) },
+    data: {
+      ...daten,
+      kundeId: await kundeZuordnen(daten.kunde, daten.kundeEmail),
+      erledigtAm: erledigtAm(vorher, daten.status ?? vorher.status),
+    },
   });
   await deadlinesNachziehen();
   revalidatePath("/auftraege");

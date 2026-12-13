@@ -83,8 +83,20 @@ export async function angebotSpeichern(_vorher: AngebotStand, form: FormData): P
   }
 
   const auftragId = Number(form.get("auftragId")) || null;
-  if (auftragId && !(await prisma.auftrag.findUnique({ where: { id: auftragId }, select: { id: true } })))
-    return { fehler: "Auftrag nicht gefunden." };
+  const auftrag = auftragId
+    ? await prisma.auftrag.findUnique({ where: { id: auftragId }, select: { kundeKartei: { select: { id: true, anschrift: true } } } })
+    : null;
+  if (auftragId && !auftrag) return { fehler: "Auftrag nicht gefunden." };
+  // Anschrift merken, wenn die Kundenkarte noch keine hat (ohne „z. Hd.“-Zeile)
+  const kartei = auftrag?.kundeKartei;
+  const anschrift = f.daten.kundeAdresse
+    ?.split("\n")
+    .filter((z) => !/^\s*z\.\s*hd\./i.test(z))
+    .join("\n")
+    .trim();
+  if (kartei && !kartei.anschrift && anschrift) {
+    await prisma.kunde.update({ where: { id: kartei.id }, data: { anschrift } });
+  }
 
   // Nummer vergeben: höchste des Jahres + 1. Bei gleichzeitigem Anlegen hilft der eindeutige Index – dann neu versuchen.
   const jahr = f.daten.datum.getUTCFullYear();
