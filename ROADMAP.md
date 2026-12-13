@@ -65,6 +65,7 @@ Mails werden weiterhin nie ohne Celianos Klick versendet.
 - [ ] Tagesplan „Heute zu tun“ auf der Übersicht (Deadlines, Plan-Termine, Anfragen, Angebote nachfassen, Lager, Belege) und jeden Morgen als Kalendereintrag mit Erinnerung um 7:30
 - [ ] Worker-Container (Hintergrundjobs): Rechnungs-PDFs alle 10 Min. aus dem Postfach holen, Liste „Belege für Lexware“ zum Abhaken, Kalender alle 6 Std. abgleichen, Lebenszeichen im Cockpit
 - [ ] Datenschutz-Entscheidung für die KI (Claude direkt mit AVV oder über EU-Rechenzentrum Frankfurt), Datenschutzerklärung ergänzen
+- [ ] Mail-Regeln ohne KI: Worker lernt aus den bisherigen Ordnern, Vorschläge zum Übernehmen, Posteingang alle 10 Min. sortieren, Protokoll mit Rückgängig
 - [ ] KI-Sortierung: Mails in die bestehenden Ordner, Anfragen erkennen, Auftrag vorausfüllen (Claude API mit Ausgabenlimit)
 - [ ] Antwortentwürfe zu Anfragen, Versand nur per Klick
 - [ ] Lexware Office (ab Januar 2027, Tarif XL mit Public API): Eingangsrechnungen automatisch als Beleg hochladen, Rechnungsumsatz ins Ziele-Dashboard

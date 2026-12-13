@@ -297,3 +297,65 @@ model LagerBewegung {
   @@index([artikelId, createdAt])
   @@map("lager_bewegung")
 }
+
+// ---------------------------------------------------------------------------
+// Mail-Regeln: Posteingang automatisch in die Ordner sortieren
+
+enum MailRegelFeld {
+  /// genaue Absenderadresse, z. B. rechnung@trotec.de
+  ADRESSE
+  /// Absender-Domain, z. B. trotec.de (auch Unterdomains)
+  DOMAIN
+  /// Betreff enthält …
+  BETREFF
+}
+
+enum MailRegelStatus {
+  /// Vom Worker aus deinen bisherigen Ordnern gelernt – wartet auf deine Entscheidung
+  VORSCHLAG
+  /// Worker verschiebt neue Mails im Posteingang selbst
+  AUTOMATISCH
+  /// Abgelehnt – wird nicht wieder vorgeschlagen
+  ABGELEHNT
+}
+
+model MailRegel {
+  id             Int                @id @default(autoincrement())
+  feld           MailRegelFeld
+  /// klein geschrieben
+  wert           String
+  zielOrdner     String
+  status         MailRegelStatus    @default(VORSCHLAG)
+  /// Beim Lernen: so viele Mails dieses Absenders lagen im Zielordner …
+  belegtAnzahl   Int                @default(0)
+  /// … von so vielen insgesamt (in allen sortierten Ordnern)
+  belegtGesamt   Int                @default(0)
+  /// So viele Mails hat die Regel schon verschoben
+  treffer        Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  verschiebungen MailVerschiebung[]
+
+  @@unique([feld, wert])
+  @@index([status])
+  @@map("mail_regel")
+}
+
+/// Protokoll: jede automatische Verschiebung, damit sie sich rückgängig machen lässt.
+model MailVerschiebung {
+  id           Int        @id @default(autoincrement())
+  regelId      Int?
+  regel        MailRegel? @relation(fields: [regelId], references: [id], onDelete: SetNull)
+  messageId    String?
+  absender     String
+  betreff      String
+  von          String
+  nach         String
+  /// Ort nach dem Verschieben (für „Mail öffnen“ – wird beim Rückgängig-Machen geprüft)
+  uid          Int?
+  rueckgaengig Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+
+  @@index([createdAt])
+  @@map("mail_verschiebung")
+}

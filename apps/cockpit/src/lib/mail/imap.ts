@@ -605,3 +605,91 @@ export async function belegeSuchen(seit: Date, bekannt: Set<string>): Promise<Be
     return funde;
   });
 }
+
+// ---------------------------------------------------------------------------
+// Sortieren nach Regeln (läuft im Worker)
+
+/** Ordner, aus denen nichts gelernt und in die nie sortiert wird. */
+const NICHT_SORTIEREN = new Set(["\\Inbox", "\\Sent", "\\Drafts", "\\Trash", "\\Junk", "\\Archive", "\\All", "\\Flagged"]);
+
+function sortierbar(o: { flags: Set<string>; specialUse?: string; name: string }) {
+  if (o.flags.has("\\Noselect") || o.flags.has("\\NonExistent")) return false;
+  if (o.specialUse && NICHT_SORTIEREN.has(o.specialUse)) return false;
+  return !/^(inbox|posteingang|gesendet|gesendete objekte|sent|entwürfe|drafts|spam|junk|papierkorb|gelöschte objekte|trash|archiv|archive)$/i.test(o.name);
+}
+
+/**
+ * Wer liegt wo? Für jede Mail seit `seit` in den eigenen Ordnern: Absenderadresse und
+ * Hauptordner (Unterordner wie „1 Kunden & Anfragen/Erledigt“ zählen zum Hauptordner).
+ */
+export async function absenderNachOrdner(seit: Date): Promise<{ ordner: string; adresse: string }[]> {
+  return mitPostfach(async (c) => {
+    const liste = await c.list();
+    const vorhanden = new Set(liste.map((o) => o.path));
+    const ergebnis: { ordner: string; adresse: string }[] = [];
+    for (const o of liste.filter(sortierbar)) {
+      const haupt = o.path.split(o.delimiter || "/")[0];
+      const ziel = vorhanden.has(haupt) ? haupt : o.path;
+      const lock = await c.getMailboxLock(o.path, { readOnly: true });
+      try {
+        const uids = (await c.search({ since: seit }, { uid: true })) || [];
+        if (!uids.length) continue;
+        for await (const m of c.fetch(uids.join(","), { uid: true, envelope: true }, { uid: true })) {
+          const adresse = m.envelope?.from?.[0]?.address?.toLowerCase();
+          if (adresse) ergebnis.push({ ordner: ziel, adresse });
+        }
+      } finally {
+        lock.release();
+      }
+    }
+    return ergebnis;
+  });
+}
+
+export type PosteingangMail = { uid: number; messageId?: string; absender: string; absenderName: string; betreff: string; markiert: boolean };
+
+/** Alle Mails im Posteingang (nur Kopfdaten). */
+export async function posteingangLesen(): Promise<PosteingangMail[]> {
+  return mitOrdner("INBOX", async (c) => {
+    const mails: PosteingangMail[] = [];
+    if (!c.mailbox || !c.mailbox.exists) return mails;
+    for await (const m of c.fetch("1:*", { uid: true, envelope: true, flags: true })) {
+      const von = m.envelope?.from?.[0];
+      mails.push({
+        uid: m.uid,
+        messageId: m.envelope?.messageId,
+        absender: von?.address?.toLowerCase() ?? "",
+        absenderName: von?.name || von?.address || "(unbekannt)",
+        betreff: m.envelope?.subject || "(kein Betreff)",
+        markiert: m.flags?.has("\\Flagged") ?? false,
+      });
+    }
+    return mails;
+  });
+}
+
+/** Ordner, in die sortiert werden darf (für die Auswahl bei eigenen Regeln). */
+export async function sortierOrdner(): Promise<string[]> {
+  const liste = await mitPostfach((c) => c.list());
+  return liste
+    .filter(sortierbar)
+    .map((o) => o.path)
+    .sort((a, b) => a.localeCompare(b, "de", { numeric: true, sensitivity: "base" }));
+}
+
+/** Mehrere Mails aus dem Posteingang verschieben: Ziel → UIDs. Gibt alte UID → neue UID zurück. */
+export async function ausPosteingangVerschieben(gruppen: Map<string, number[]>) {
+  return mitOrdner(
+    "INBOX",
+    async (c) => {
+      const neu = new Map<number, number | undefined>();
+      for (const [ziel, uids] of gruppen) {
+        if (!uids.length) continue;
+        const ergebnis = await c.messageMove(uids.join(","), ziel, { uid: true });
+        if (ergebnis) for (const uid of uids) neu.set(uid, ergebnis.uidMap?.get(uid));
+      }
+      return neu;
+    },
+    true,
+  );
+}

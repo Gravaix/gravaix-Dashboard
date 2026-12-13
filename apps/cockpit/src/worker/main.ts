@@ -2,7 +2,8 @@
 // Läuft auf dem Server als eigener Container (docker compose: „worker“) aus demselben
 // Image wie das Cockpit und nutzt dieselben Bausteine (Datenbank, Postfach, Kalender).
 //
-// Feste Regeln gelten hier genauso: Mails werden nur gelesen – nie gelöscht, nie versendet.
+// Feste Regeln gelten hier genauso: Mails werden nie gelöscht und nie versendet. Verschoben
+// wird nur nach Mail-Regeln, die Celiano im Cockpit übernommen hat.
 //
 // Starten (im Container):  npm run worker
 // Einmal alles laufen lassen und beenden (zum Testen):  npm run worker -- --einmal
@@ -10,6 +11,7 @@ import { belegeAbholen } from "@/lib/belege/abholen";
 import { prisma } from "@/lib/db";
 import { deadlinesAbgleichen } from "@/lib/kalender/deadlines";
 import { MailNichtEingerichtet } from "@/lib/mail/imap";
+import { posteingangSortieren, regelnLernen } from "@/lib/mail/regeln";
 import { KalenderNichtEingerichtet } from "@/lib/kalender/caldav";
 import { tagesplanEintragen } from "@/lib/tagesplan-kalender";
 import { JOBS, jobLaufen, type JobName } from "@/lib/worker/status";
@@ -35,6 +37,24 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
       return `Deadlines ${d.eingetragen}/${d.entfernt}, Plan-Termine ${p.eingetragen}/${p.entfernt} (eingetragen/entfernt)`;
     } catch (fehler) {
       if (fehler instanceof KalenderNichtEingerichtet) return "Kalender nicht eingerichtet – übersprungen";
+      throw fehler;
+    }
+  },
+  async sortieren() {
+    try {
+      const r = await posteingangSortieren();
+      return r.verschoben === 1 ? "1 Mail einsortiert" : `${r.verschoben} Mails einsortiert`;
+    } catch (fehler) {
+      if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
+      throw fehler;
+    }
+  },
+  async lernen() {
+    try {
+      const r = await regelnLernen();
+      return `${r.mails} Mails ausgewertet, ${r.neu} neue Vorschläge`;
+    } catch (fehler) {
+      if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
       throw fehler;
     }
   },

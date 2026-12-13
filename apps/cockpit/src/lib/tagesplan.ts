@@ -28,7 +28,7 @@ export async function tagesplan(): Promise<Punkt[]> {
   const nachfassenBis = new Date(Date.now() - NACHFASSEN_TAGE * 86_400_000);
   const terminBis = new Date(`${tagPlus(tag, 7)}T00:00:00Z`);
 
-  const [deadlines, angebote, belege, lager, termine, jobs, anfragen] = await Promise.all([
+  const [deadlines, angebote, belege, vorschlaege, lager, termine, jobs, anfragen] = await Promise.all([
     prisma.auftrag.findMany({
       where: { status: { notIn: ABGESCHLOSSEN }, deadline: { lte: morgen } },
       orderBy: [{ deadline: "asc" }, { id: "asc" }],
@@ -40,6 +40,7 @@ export async function tagesplan(): Promise<Punkt[]> {
       select: { id: true, kunde: true, titel: true, updatedAt: true },
     }),
     prisma.beleg.count({ where: { status: "OFFEN" } }),
+    prisma.mailRegel.count({ where: { status: "VORSCHLAG" } }),
     prisma.lagerArtikel.findMany({
       where: { archiviert: false, mindestbestand: { gt: 0 } },
       select: { name: true, bestand: true, mindestbestand: true },
@@ -80,6 +81,9 @@ export async function tagesplan(): Promise<Punkt[]> {
   if (belege > 0) {
     punkte.push({ text: `${mehrzahl(belege, "Rechnung", "Rechnungen")} noch nicht in Lexware`, href: "/belege", dringend: false, kurz: "Beleg", anzahl: belege });
   }
+  if (vorschlaege > 0) {
+    punkte.push({ text: `${mehrzahl(vorschlaege, "Vorschlag", "Vorschläge")} zum Sortieren deiner Mails prüfen`, href: "/mails/regeln", dringend: false, kurz: "Mail-Regel", anzahl: vorschlaege });
+  }
   for (const j of jobs.filter((j) => j.letzterLauf && (j.veraltet || j.ok === false))) {
     punkte.push({ text: `Worker: „${j.titel}“ ${j.ok === false ? "mit Fehler" : "läuft nicht mehr"}`, href: "/belege", dringend: true, kurz: "Worker" });
   }
@@ -91,6 +95,6 @@ export async function tagesplan(): Promise<Punkt[]> {
 export function kurzfassung(punkte: Punkt[]) {
   const zaehler = new Map<string, number>();
   for (const p of punkte) zaehler.set(p.kurz, (zaehler.get(p.kurz) ?? 0) + (p.anzahl ?? 1));
-  const mehr: Record<string, string> = { Deadline: "Deadlines", "Plan-Termin": "Plan-Termine", Anfrage: "Anfragen", Angebot: "Angebote", Lager: "Lager", Beleg: "Belege", Worker: "Worker" };
+  const mehr: Record<string, string> = { Deadline: "Deadlines", "Plan-Termin": "Plan-Termine", Anfrage: "Anfragen", Angebot: "Angebote", Lager: "Lager", Beleg: "Belege", Worker: "Worker", "Mail-Regel": "Mail-Regeln" };
   return [...zaehler].map(([k, n]) => (k === "Lager" || k === "Worker" ? k : n === 1 ? `1 ${k}` : `${n} ${mehr[k]}`)).join(" · ");
 }
