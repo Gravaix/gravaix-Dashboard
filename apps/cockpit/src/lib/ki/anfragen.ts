@@ -1,13 +1,15 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { heute } from "@/lib/kalender/zeit";
-import { mailsZumPruefen, type PruefMail } from "@/lib/mail/imap";
+import { ausPosteingangVerschieben, hauptOrdner, mailsZumPruefen, type PruefMail } from "@/lib/mail/imap";
 import { jsonFragen } from "@/lib/ki/claude";
 
 // Anfragen-Erkennung: Der Worker gibt neue Mails aus Posteingang und „1 Kunden & Anfragen“
 // an Claude und lässt prüfen, ob es eine Kundenanfrage ist – und wenn ja, Produkt, Menge,
 // Gravur und Deadline herauslesen. Gespeichert wird nur das Ergebnis, nicht der Mailtext.
-// Es wird nichts verschickt und nichts verschoben; Aufträge legt nur Celiano selbst an.
+// Erkannte Anfragen im Posteingang wandern nach „1 Kunden & Anfragen“ (außer mit Fähnchen;
+// lässt sich unter Mail-Regeln rückgängig machen). Es wird nichts verschickt und nichts
+// gelöscht; Aufträge legt nur Celiano selbst an.
 
 /** So weit zurück wird geschaut (auch beim allerersten Lauf). */
 export const ANFRAGEN_TAGE = 3;
@@ -120,17 +122,21 @@ export async function anfragenErkennen() {
     prisma.mailAnalyse.count({ where: { createdAt: { gte: tag } } }),
   ]);
   const frei = Math.min(MAX_PRO_LAUF, maxProTag() - letzte24h);
-  if (frei <= 0) return { geprueft: 0, anfragen: 0, gebremst: true };
+  if (frei <= 0) return { geprueft: 0, anfragen: 0, verschoben: 0, gebremst: true };
 
   const bekannt = new Set([...geprueft.map((g) => g.messageId), ...verknuepft.map((a) => a.mailMessageId!)]);
   const mails = await mailsZumPruefen(seit, bekannt, frei);
 
   let anfragen = 0;
+  const umziehen: PruefMail[] = [];
   for (const m of mails) {
     const r = await pruefen(m);
     const e = r.daten;
     const istAnfrage = !!e?.istAnfrage;
-    if (istAnfrage) anfragen++;
+    if (istAnfrage) {
+      anfragen++;
+      if (m.pfad === "INBOX" && !m.markiert) umziehen.push(m);
+    }
     const menge = e?.menge != null && Number.isInteger(e.menge) && e.menge > 0 && e.menge < 10_000_000 ? e.menge : null;
     await prisma.mailAnalyse.upsert({
       where: { messageId: m.messageId },
@@ -158,7 +164,33 @@ export async function anfragenErkennen() {
       },
     });
   }
-  return { geprueft: mails.length, anfragen, gebremst: false };
+  const verschoben = await anfragenEinsortieren(umziehen);
+  return { geprueft: mails.length, anfragen, verschoben, gebremst: false };
+}
+
+/** Erkannte Anfragen aus dem Posteingang nach „1 Kunden & Anfragen“ verschieben (mit Protokoll). */
+async function anfragenEinsortieren(mails: PruefMail[]) {
+  if (!mails.length) return 0;
+  const ziel = (await hauptOrdner()).nr[1];
+  if (!ziel) return 0;
+  const neu = await ausPosteingangVerschieben(new Map([[ziel, mails.map((m) => m.uid)]]));
+  const erledigt = mails.filter((m) => neu.has(m.uid));
+  await prisma.mailVerschiebung.createMany({
+    data: erledigt.map((m) => ({
+      grund: "Kundenanfrage (KI)",
+      messageId: m.messageId,
+      absender: (m.absenderName || m.absender).slice(0, 200),
+      betreff: m.betreff.slice(0, 300),
+      von: "INBOX",
+      nach: ziel,
+      uid: neu.get(m.uid) ?? null,
+    })),
+  });
+  for (const m of erledigt) {
+    const uid = neu.get(m.uid);
+    if (uid) await prisma.mailAnalyse.updateMany({ where: { messageId: m.messageId }, data: { ordner: ziel, uid } });
+  }
+  return erledigt.length;
 }
 
 /** Grobe Kosten der letzten 30 Tage in US-Dollar (Preise pro 1 Mio. Tokens, Stand 11/2026). */

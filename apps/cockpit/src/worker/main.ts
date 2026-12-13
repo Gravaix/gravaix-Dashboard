@@ -3,8 +3,9 @@
 // Image wie das Cockpit und nutzt dieselben Bausteine (Datenbank, Postfach, Kalender).
 //
 // Feste Regeln gelten hier genauso: Mails werden nie gelöscht und nie versendet. Verschoben
-// wird nur nach Mail-Regeln, die Celiano im Cockpit übernommen hat. Die KI (Claude) liest neue
-// Mails nur und schreibt ihr Ergebnis in die Datenbank – Aufträge legt Celiano selbst an.
+// wird nur nach festen Regeln: Rechnungen, übernommene Mail-Regeln, Newsletter und von der KI
+// erkannte Kundenanfragen – jede Verschiebung steht im Protokoll und lässt sich zurücknehmen.
+// Aufträge legt Celiano selbst an.
 //
 // Starten (im Container):  npm run worker
 // Einmal alles laufen lassen und beenden (zum Testen):  npm run worker -- --einmal
@@ -57,7 +58,8 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
     try {
       const r = await anfragenErkennen();
       if (r.gebremst) return "Tageslimit für KI-Prüfungen erreicht (KI_MAX_PRO_TAG) – Pause bis morgen";
-      return `${r.geprueft === 1 ? "1 Mail" : `${r.geprueft} Mails`} geprüft, ${r.anfragen === 1 ? "1 Anfrage" : `${r.anfragen} Anfragen`} erkannt`;
+      const einsortiert = r.verschoben ? `, ${r.verschoben} nach „1 Kunden & Anfragen“ verschoben` : "";
+      return `${r.geprueft === 1 ? "1 Mail" : `${r.geprueft} Mails`} geprüft, ${r.anfragen === 1 ? "1 Anfrage" : `${r.anfragen} Anfragen`} erkannt${einsortiert}`;
     } catch (fehler) {
       if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
       if (fehler instanceof KiNichtEingerichtet) return "KI nicht eingerichtet – übersprungen";

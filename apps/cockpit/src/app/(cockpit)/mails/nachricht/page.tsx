@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarPlus, ClipboardList, ClipboardPlus, ImageOff, Paperclip, Reply, ReplyAll, Sparkles } from "lucide-react";
 import { MailFehler } from "@/components/mail/mail-fehler";
 import { VerlaufListe } from "@/components/mail/verlauf-liste";
+import { FaehnchenKnopf } from "@/components/mail/faehnchen-knopf";
 import { GelesenKnopf } from "@/components/mail/gelesen-knopf";
 import { GesendetHinweis } from "@/components/mail/gesendet-hinweis";
 import { MailFrame } from "@/components/mail/mail-frame";
@@ -106,6 +107,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
             <CalendarPlus />
             Termin anlegen
           </Button>
+          <FaehnchenKnopf key={`f${uid}`} pfad={pfad} uid={uid} farbe={mail.farbe} />
           <GelesenKnopf key={uid} pfad={pfad} uid={uid} gelesen={mail.gelesen} />
         </div>
       </div>

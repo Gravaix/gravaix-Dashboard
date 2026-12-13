@@ -353,10 +353,15 @@ model MailVerschiebung {
   nach         String
   /// Ort nach dem Verschieben (für „Mail öffnen“ – wird beim Rückgängig-Machen geprüft)
   uid          Int?
+  /// Warum ohne Regel verschoben: „Rechnung“, „Newsletter“, „Kundenanfrage (KI)“, „Aufräumen“ …
+  grund        String?
+  /// Kennung eines Aufräum-Laufs – damit lässt sich der ganze Lauf zurücknehmen
+  lauf         String?
   rueckgaengig Boolean    @default(false)
   createdAt    DateTime   @default(now())
 
   @@index([createdAt])
+  @@index([lauf])
   @@map("mail_verschiebung")
 }
 

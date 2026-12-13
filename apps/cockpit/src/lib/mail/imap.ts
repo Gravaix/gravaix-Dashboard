@@ -1,6 +1,7 @@
 import "server-only";
 import { ImapFlow, type FetchMessageObject, type MessageStructureObject } from "imapflow";
 import { simpleParser, type ParsedMail } from "mailparser";
+import { bitsFuer, FARB_BITS, farbeAus, type Farbe } from "@/lib/mail/faehnchen";
 
 // Zugriff aufs IONOS-Postfach. Das Postfach bleibt die Quelle der Wahrheit:
 // Ordner werden zum Lesen nur lesend geöffnet (EXAMINE). Das Einzige, was das
@@ -98,6 +99,8 @@ export type MailKopf = {
   datum: Date | null;
   gelesen: boolean;
   markiert: boolean;
+  /** Farbe des Fähnchens (wie in Apple Mail), null = kein Fähnchen */
+  farbe: Farbe | null;
   beantwortet: boolean;
   hatAnhang: boolean;
 };
@@ -124,6 +127,7 @@ function zuKopf(m: FetchMessageObject): MailKopf {
     datum: datum ? new Date(datum) : null,
     gelesen: m.flags?.has("\\Seen") ?? false,
     markiert: m.flags?.has("\\Flagged") ?? false,
+    farbe: farbeAus(m.flags),
     beantwortet: m.flags?.has("\\Answered") ?? false,
     hatAnhang: hatAnhang(m.bodyStructure),
   };
@@ -192,6 +196,46 @@ export async function neueAnfragen(max = 5) {
   });
 }
 
+export type Ansicht = "unbeantwortet" | "markiert";
+
+/** Wie weit „Unbeantwortet“ zurückschaut. */
+export const UNBEANTWORTET_TAGE = 60;
+
+/**
+ * Ordnerübergreifende Ansichten (wie Suchordner in Outlook), nur lesend:
+ * - „unbeantwortet“: Mails in „1 Kunden & Anfragen“ (ohne Unterordner wie „Erledigt“), die noch
+ *   nicht beantwortet sind (letzte 60 Tage, ohne eigene Mails)
+ * - „markiert“: alle Mails mit Fähnchen, außer in Papierkorb und Spam
+ */
+export async function ansichtListe(art: Ansicht) {
+  const eigene = (process.env.MAIL_USER ?? "").toLowerCase();
+  return mitPostfach(async (c) => {
+    const ordner = (await c.list())
+      .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
+      .filter((o) =>
+        art === "unbeantwortet" ? o.parent.length === 0 && /^1\s/.test(o.name) : o.specialUse !== "\\Trash" && o.specialUse !== "\\Junk",
+      );
+    const seit = new Date(Date.now() - UNBEANTWORTET_TAGE * 86_400_000);
+    const mails: (MailKopf & { pfad: string })[] = [];
+    for (const o of ordner) {
+      const lock = await c.getMailboxLock(o.path, { readOnly: true });
+      try {
+        const suche = art === "unbeantwortet" ? { answered: false, since: seit } : { flagged: true };
+        const uids = ((await c.search(suche, { uid: true })) || []).sort((a, b) => b - a).slice(0, 300);
+        if (!uids.length) continue;
+        for await (const m of c.fetch(uids.join(","), KOPF_FELDER, { uid: true })) {
+          const kopf = zuKopf(m);
+          if (art === "unbeantwortet" && kopf.von.some((a) => a.adresse?.toLowerCase() === eigene)) continue;
+          mails.push({ ...kopf, pfad: o.path });
+        }
+      } finally {
+        lock.release();
+      }
+    }
+    return sortieren(mails).slice(0, 300);
+  });
+}
+
 /** Gelesen-Status im Postfach setzen – gilt danach auch in Apple Mail und am iPhone. */
 export async function gelesenSetzen(pfad: string, uid: number, gelesen: boolean) {
   await mitOrdner(
@@ -199,6 +243,32 @@ export async function gelesenSetzen(pfad: string, uid: number, gelesen: boolean)
     async (c) => {
       if (gelesen) await c.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true });
       else await c.messageFlagsRemove(String(uid), ["\\Seen"], { uid: true });
+    },
+    true,
+  );
+}
+
+/**
+ * Fähnchen setzen (mit Farbe) oder entfernen. Die Farbe steht in Schlüsselwörtern wie bei
+ * Apple Mail; nimmt der Server keine Schlüsselwörter an, bleibt es beim normalen Fähnchen.
+ */
+export async function faehnchenSetzen(pfad: string, uid: number, farbe: Farbe | null) {
+  await mitOrdner(
+    pfad,
+    async (c) => {
+      const id = String(uid);
+      if (!farbe) {
+        await c.messageFlagsRemove(id, ["\\Flagged"], { uid: true });
+      } else {
+        await c.messageFlagsAdd(id, ["\\Flagged"], { uid: true });
+      }
+      try {
+        await c.messageFlagsRemove(id, [...FARB_BITS], { uid: true });
+        const bits = farbe ? bitsFuer(farbe) : [];
+        if (bits.length) await c.messageFlagsAdd(id, bits, { uid: true });
+      } catch {
+        // Server ohne eigene Schlüsselwörter: Fähnchen ohne Farbe
+      }
     },
     true,
   );
@@ -514,7 +584,26 @@ export async function beantwortetMarkieren(pfad: string, uid: number) {
 // Rechnungs-PDFs für Lexware (läuft im Worker, nur lesend)
 
 /** Wörter, an denen eine Rechnung im Posteingang zu erkennen ist (Betreff oder Dateiname). */
-const RECHNUNG_WORT = /rechnung|invoice|beleg|quittung|receipt|gutschrift|faktura/i;
+// „Factura“ (Spanisch, z. B. Makito), „Facture“, „Fattura“
+const RECHNUNG_WORT = /rechnung|invoice|beleg|quittung|receipt|gutschrift|faktura|factura|facture|fattura/i;
+
+/** Rechnung = PDF im Anhang und Betreff oder Dateiname klingt nach Rechnung. */
+export function siehtNachRechnungAus(betreff: string, pdfs: string[]) {
+  return pdfs.length > 0 && (RECHNUNG_WORT.test(betreff) || pdfs.some((n) => RECHNUNG_WORT.test(n)));
+}
+
+/** Kopfzeilen, an denen man Newsletter, Verteiler und automatische Mails erkennt. */
+const MASSEN_KOPF = ["list-unsubscribe", "list-id", "precedence", "auto-submitted"];
+
+/** Newsletter/Werbung: hat einen Abmelde-Link oder ist ein Verteiler/Massenversand. */
+function istNewsletter(kopf: string) {
+  return /^(list-unsubscribe|list-id):/m.test(kopf) || /^precedence:\s*(bulk|list|junk)/m.test(kopf);
+}
+
+/** Automatische Antwort (Abwesenheitsnotiz, Systemmail). */
+function istAutomatisch(kopf: string, von: string) {
+  return /^auto-submitted:\s*(?!no\b)/m.test(kopf) || /^(no-?reply|noreply|mailer-daemon|postmaster)@/.test(von);
+}
 
 function istPdf(typ: string | undefined, name: string | undefined) {
   return typ?.toLowerCase() === "application/pdf" || /\.pdf$/i.test(name ?? "");
@@ -543,7 +632,8 @@ export type BelegFund = {
 
 /**
  * Mails mit PDF-Anhang seit `seit`: alle aus dem Ordner „4 Rechnungen“ (samt Unterordnern),
- * aus dem Posteingang nur die, deren Betreff oder Dateiname nach Rechnung aussieht.
+ * aus Posteingang und „2 Lieferanten“ (samt Unterordnern) nur die, deren Betreff oder
+ * Dateiname nach Rechnung aussieht.
  * Eigene Mails (von MAIL_USER) zählen nicht. Bereits bekannte Mails werden nicht
  * heruntergeladen – für sie kommt nur der aktuelle Ort zurück.
  */
@@ -552,8 +642,12 @@ export async function belegeSuchen(seit: Date, bekannt: Set<string>): Promise<Be
   return mitPostfach(async (c) => {
     const ordner = (await c.list())
       .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
-      .map((o) => ({ pfad: o.path, posteingang: o.specialUse === "\\Inbox", rechnungen: /^4\s/.test(o.path.split(o.delimiter || "/")[0]) }))
-      .filter((o) => o.posteingang || o.rechnungen);
+      .map((o) => {
+        const haupt = o.path.split(o.delimiter || "/")[0];
+        // „2 Lieferanten“ (samt Makito …) als Sicherheitsnetz, falls dort eine Rechnung landet
+        return { pfad: o.path, posteingang: o.specialUse === "\\Inbox", rechnungen: /^4\s/.test(haupt), lieferanten: /^2\s/.test(haupt) };
+      })
+      .filter((o) => o.posteingang || o.rechnungen || o.lieferanten);
 
     const funde: BelegFund[] = [];
     for (const o of ordner) {
@@ -567,7 +661,7 @@ export async function belegeSuchen(seit: Date, bekannt: Set<string>): Promise<Be
           if (!namen.length) continue;
           const von = m.envelope?.from?.[0]?.address?.toLowerCase();
           if (eigene && von === eigene) continue;
-          if (!o.rechnungen && !RECHNUNG_WORT.test(m.envelope?.subject ?? "") && !namen.some((n) => RECHNUNG_WORT.test(n))) continue;
+          if (!o.rechnungen && !siehtNachRechnungAus(m.envelope?.subject ?? "", namen)) continue;
           const validity = c.mailbox ? String(c.mailbox.uidValidity) : "0";
           kandidaten.push({ uid: m.uid, mailId: m.envelope?.messageId || `${o.pfad}#${validity}#${m.uid}` });
         }
@@ -628,8 +722,11 @@ export async function absenderNachOrdner(seit: Date): Promise<{ ordner: string; 
     const vorhanden = new Set(liste.map((o) => o.path));
     const ergebnis: { ordner: string; adresse: string }[] = [];
     for (const o of liste.filter(sortierbar)) {
+      // „Erledigt“/„Archiv“-Unterordner zählen zum Hauptordner, echte Unterordner wie
+      // „2 Lieferanten/Makito“ bleiben eigene Ziele.
       const haupt = o.path.split(o.delimiter || "/")[0];
-      const ziel = vorhanden.has(haupt) ? haupt : o.path;
+      const ablage = o.path !== haupt && /erledigt|archiv/i.test(o.name);
+      const ziel = ablage && vorhanden.has(haupt) ? haupt : o.path;
       const lock = await c.getMailboxLock(o.path, { readOnly: true });
       try {
         const uids = (await c.search({ since: seit }, { uid: true })) || [];
@@ -646,26 +743,64 @@ export async function absenderNachOrdner(seit: Date): Promise<{ ordner: string; 
   });
 }
 
-export type PosteingangMail = { uid: number; messageId?: string; absender: string; absenderName: string; betreff: string; markiert: boolean };
+export type PosteingangMail = {
+  uid: number;
+  messageId?: string;
+  absender: string;
+  absenderName: string;
+  betreff: string;
+  markiert: boolean;
+  /** PDF im Anhang und Betreff/Dateiname klingt nach Rechnung */
+  rechnung: boolean;
+  /** Newsletter, Verteiler, Massenversand */
+  newsletter: boolean;
+};
 
-/** Alle Mails im Posteingang (nur Kopfdaten). */
-export async function posteingangLesen(): Promise<PosteingangMail[]> {
-  return mitOrdner("INBOX", async (c) => {
+/** Kopfdaten zum Sortieren: wer, was, Rechnung? Newsletter? */
+function zuSortierMail(m: FetchMessageObject): PosteingangMail {
+  const von = m.envelope?.from?.[0];
+  const betreff = m.envelope?.subject || "(kein Betreff)";
+  const kopf = m.headers?.toString("utf8").toLowerCase() ?? "";
+  return {
+    uid: m.uid,
+    messageId: m.envelope?.messageId,
+    absender: von?.address?.toLowerCase() ?? "",
+    absenderName: von?.name || von?.address || "(unbekannt)",
+    betreff,
+    markiert: m.flags?.has("\\Flagged") ?? false,
+    rechnung: siehtNachRechnungAus(betreff, pdfNamen(m.bodyStructure)),
+    newsletter: istNewsletter(kopf),
+  };
+}
+
+const SORTIER_FELDER = { uid: true, envelope: true, flags: true, bodyStructure: true, headers: MASSEN_KOPF } as const;
+
+/** Mails eines Ordners (nur Kopfdaten), standardmäßig der Posteingang. */
+export async function posteingangLesen(pfad = "INBOX"): Promise<PosteingangMail[]> {
+  return mitOrdner(pfad, async (c) => {
     const mails: PosteingangMail[] = [];
     if (!c.mailbox || !c.mailbox.exists) return mails;
-    for await (const m of c.fetch("1:*", { uid: true, envelope: true, flags: true })) {
-      const von = m.envelope?.from?.[0];
-      mails.push({
-        uid: m.uid,
-        messageId: m.envelope?.messageId,
-        absender: von?.address?.toLowerCase() ?? "",
-        absenderName: von?.name || von?.address || "(unbekannt)",
-        betreff: m.envelope?.subject || "(kein Betreff)",
-        markiert: m.flags?.has("\\Flagged") ?? false,
-      });
-    }
+    for await (const m of c.fetch("1:*", SORTIER_FELDER)) mails.push(zuSortierMail(m));
     return mails;
   });
+}
+
+/**
+ * Die Hauptordner nach ihrer Nummer („1 Kunden & Anfragen“ → 1) und der Makito-Unterordner
+ * von „2 Lieferanten“, falls vorhanden. Dazu das Trennzeichen für Unterordner.
+ */
+export async function hauptOrdner() {
+  const liste = await mitPostfach((c) => c.list());
+  const nr: Record<number, string> = {};
+  let trenner = "/";
+  for (const o of liste) {
+    if (o.flags.has("\\Noselect") || o.flags.has("\\NonExistent")) continue;
+    if (o.delimiter) trenner = o.delimiter;
+    const t = /^(\d)\s/.exec(o.name);
+    if (t && o.parent.length === 0) nr[Number(t[1])] = o.path;
+  }
+  const makito = nr[2] ? liste.find((o) => o.parent.length === 1 && o.parent[0] === nr[2] && /^makito$/i.test(o.name))?.path : undefined;
+  return { nr, makito, trenner, alle: liste.map((o) => o.path) };
 }
 
 /** Ordner, in die sortiert werden darf (für die Auswahl bei eigenen Regeln). */
@@ -677,16 +812,17 @@ export async function sortierOrdner(): Promise<string[]> {
     .sort((a, b) => a.localeCompare(b, "de", { numeric: true, sensitivity: "base" }));
 }
 
-/** Mehrere Mails aus dem Posteingang verschieben: Ziel → UIDs. Gibt alte UID → neue UID zurück. */
-export async function ausPosteingangVerschieben(gruppen: Map<string, number[]>) {
+/** Mehrere Mails aus dem Posteingang (oder `von`) verschieben: Ziel → UIDs. Gibt alte UID → neue UID zurück. */
+export async function ausPosteingangVerschieben(gruppen: Map<string, number[]>, von = "INBOX") {
   return mitOrdner(
-    "INBOX",
+    von,
     async (c) => {
       const neu = new Map<number, number | undefined>();
       for (const [ziel, uids] of gruppen) {
         if (!uids.length) continue;
         const ergebnis = await c.messageMove(uids.join(","), ziel, { uid: true });
-        if (ergebnis) for (const uid of uids) neu.set(uid, ergebnis.uidMap?.get(uid));
+        // Mit UIDPLUS meldet der Server jede verschobene Mail; fehlt eine, war sie nicht (mehr) da.
+        if (ergebnis) for (const uid of uids) if (!ergebnis.uidMap || ergebnis.uidMap.has(uid)) neu.set(uid, ergebnis.uidMap?.get(uid));
       }
       return neu;
     },
@@ -706,6 +842,7 @@ export type PruefMail = {
   betreff: string;
   datum: Date | null;
   text: string;
+  markiert: boolean;
   anhaenge: string[];
 };
 
@@ -720,24 +857,21 @@ export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: num
     const ordner = (await c.list())
       .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
       .filter((o) => o.specialUse === "\\Inbox" || /^1\s/.test(o.name));
-    const kandidaten: { pfad: string; uid: number; datum: number }[] = [];
+    const kandidaten: { pfad: string; uid: number; datum: number; markiert: boolean }[] = [];
     for (const o of ordner) {
       const lock = await c.getMailboxLock(o.path, { readOnly: true });
       try {
         const uids = (await c.search({ since: seit }, { uid: true })) || [];
         if (!uids.length) continue;
-        const felder = { uid: true, envelope: true, internalDate: true, headers: ["list-unsubscribe", "list-id", "precedence", "auto-submitted"] };
+        const felder = { uid: true, envelope: true, internalDate: true, flags: true, headers: MASSEN_KOPF };
         for await (const m of c.fetch(uids.join(","), felder, { uid: true })) {
           const id = m.envelope?.messageId;
           const von = m.envelope?.from?.[0]?.address?.toLowerCase() ?? "";
           if (!id || bekannt.has(id) || !von || von === eigene) continue;
           const kopf = m.headers?.toString("utf8").toLowerCase() ?? "";
-          if (/^(list-unsubscribe|list-id):/m.test(kopf)) continue;
-          if (/^precedence:\s*(bulk|list|junk)/m.test(kopf)) continue;
-          if (/^auto-submitted:\s*(?!no\b)/m.test(kopf)) continue;
-          if (/^(no-?reply|noreply|mailer-daemon|postmaster)@/.test(von)) continue;
+          if (istNewsletter(kopf) || istAutomatisch(kopf, von)) continue;
           const datum = m.envelope?.date ?? m.internalDate;
-          kandidaten.push({ pfad: o.path, uid: m.uid, datum: datum ? new Date(datum).getTime() : 0 });
+          kandidaten.push({ pfad: o.path, uid: m.uid, datum: datum ? new Date(datum).getTime() : 0, markiert: m.flags?.has("\\Flagged") ?? false });
         }
       } finally {
         lock.release();
@@ -764,6 +898,7 @@ export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: num
           betreff: mail.subject || "(kein Betreff)",
           datum: mail.date ?? null,
           text: mail.text ?? "",
+          markiert: k.markiert,
           anhaenge: mail.attachments.filter((a) => !(a.related && a.cid)).map((a) => a.filename || a.contentType),
         });
       } finally {
@@ -771,5 +906,23 @@ export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: num
       }
     }
     return ergebnis;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Ordner anlegen und umbenennen (Einrichtung der Ordnerstruktur, nur auf Klick)
+
+export async function ordnerAnlegen(pfad: string) {
+  await mitPostfach(async (c) => {
+    await c.mailboxCreate(pfad);
+    await c.mailboxSubscribe(pfad).catch(() => {});
+  });
+}
+
+/** Ordner umbenennen – die Mails darin bleiben erhalten (auch in Apple Mail). */
+export async function ordnerUmbenennen(alt: string, neu: string) {
+  await mitPostfach(async (c) => {
+    await c.mailboxRename(alt, neu);
+    await c.mailboxSubscribe(neu).catch(() => {});
   });
 }

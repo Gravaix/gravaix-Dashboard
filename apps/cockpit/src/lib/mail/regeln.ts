@@ -1,13 +1,19 @@
 import "server-only";
 import type { MailRegel } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { absenderNachOrdner, ausPosteingangVerschieben, posteingangLesen, sortierOrdner, type PosteingangMail } from "@/lib/mail/imap";
+import { absenderNachOrdner, ausPosteingangVerschieben, hauptOrdner, posteingangLesen, type PosteingangMail } from "@/lib/mail/imap";
 
 // Mail-Regeln: Der Worker lernt aus den Ordnern, in die Celiano bisher selbst
 // einsortiert hat, und schlägt Regeln vor. Erst wenn Celiano eine Regel übernimmt,
 // verschiebt der Worker passende Mails aus dem Posteingang automatisch.
 // Gelöscht wird nie etwas; jede Verschiebung steht im Protokoll und lässt sich
 // zurücknehmen. Markierte Mails (Fähnchen) bleiben immer im Posteingang.
+//
+// Reihenfolge beim Sortieren:
+//   1. Rechnung (PDF + „Rechnung/Invoice/Factura …“)  → „4 Rechnungen …“, egal von wem (auch Makito)
+//   2. übernommene Regeln (Adresse vor Domain vor Betreff) → deren Ordner
+//   3. Newsletter/Werbung (Abmelde-Link, Verteiler)    → „7 Werbung …“
+//   Alles andere bleibt im Posteingang. Kundenanfragen erkennt die KI (siehe lib/ki/anfragen.ts).
 
 /** Aus so vielen Monaten wird gelernt. */
 const LERNEN_MONATE = 12;
@@ -98,46 +104,73 @@ export async function regelnLernen() {
   return { mails: daten.length, vorschlaege: vorschlaege.length, neu };
 }
 
-/** Posteingang nach den übernommenen Regeln sortieren. */
-export async function posteingangSortieren() {
-  const regeln = await prisma.mailRegel.findMany({ where: { status: "AUTOMATISCH" } });
-  if (!regeln.length) return { verschoben: 0 };
-  const [mails, ordner, ausnahmen] = await Promise.all([
-    posteingangLesen(),
-    sortierOrdner(),
-    prisma.mailVerschiebung.findMany({ where: { rueckgaengig: true, messageId: { not: null } }, select: { messageId: true } }),
-  ]);
-  const gesperrt = new Set(ausnahmen.map((a) => a.messageId));
-  const vorhanden = new Set(ordner);
+export type Haupt = Awaited<ReturnType<typeof hauptOrdner>>;
+export type Ziel = { ordner: string; regel?: MailRegel; grund?: string };
 
-  const plan: { mail: PosteingangMail; regel: MailRegel }[] = [];
+/** Wohin gehört diese Mail? undefined = bleibt, wo sie ist. */
+export function zielFuer(mail: PosteingangMail, regeln: MailRegel[], haupt: Haupt): Ziel | undefined {
+  if (mail.rechnung && haupt.nr[4]) return { ordner: haupt.nr[4], grund: "Rechnung" };
+  const regel = regelFuer(mail, regeln);
+  if (regel && haupt.alle.includes(regel.zielOrdner)) return { ordner: regel.zielOrdner, regel };
+  if (mail.newsletter && haupt.nr[7]) return { ordner: haupt.nr[7], grund: "Newsletter" };
+  return undefined;
+}
+
+/** Ausnahmen: Mails, deren Verschiebung Celiano zurückgenommen hat, bleiben, wo sie sind. */
+export async function gesperrteMails() {
+  const ausnahmen = await prisma.mailVerschiebung.findMany({ where: { rueckgaengig: true, messageId: { not: null } }, select: { messageId: true } });
+  return new Set(ausnahmen.map((a) => a.messageId!));
+}
+
+/** Verschiebungen ins Protokoll schreiben und Treffer der Regeln zählen. */
+export async function protokollieren(
+  erledigt: { mail: PosteingangMail; ziel: Ziel }[],
+  von: string,
+  neueUids: Map<number, number | undefined>,
+  lauf?: string,
+) {
+  await prisma.mailVerschiebung.createMany({
+    data: erledigt.map((p) => ({
+      regelId: p.ziel.regel?.id ?? null,
+      grund: p.ziel.grund ?? null,
+      lauf: lauf ?? null,
+      messageId: p.mail.messageId ?? null,
+      absender: p.mail.absenderName.slice(0, 200),
+      betreff: p.mail.betreff.slice(0, 300),
+      von,
+      nach: p.ziel.ordner,
+      uid: neueUids.get(p.mail.uid) ?? null,
+    })),
+  });
+  const proRegel = new Map<number, number>();
+  for (const p of erledigt) if (p.ziel.regel) proRegel.set(p.ziel.regel.id, (proRegel.get(p.ziel.regel.id) ?? 0) + 1);
+  for (const [id, n] of proRegel) await prisma.mailRegel.update({ where: { id }, data: { treffer: { increment: n } } });
+}
+
+/** Posteingang sortieren: Rechnungen, übernommene Regeln, Newsletter. */
+export async function posteingangSortieren() {
+  const eigene = (process.env.MAIL_USER ?? "").toLowerCase();
+  const [regeln, mails, haupt, gesperrt] = await Promise.all([
+    prisma.mailRegel.findMany({ where: { status: "AUTOMATISCH" } }),
+    posteingangLesen(),
+    hauptOrdner(),
+    gesperrteMails(),
+  ]);
+
+  const plan: { mail: PosteingangMail; ziel: Ziel }[] = [];
   for (const mail of mails) {
-    if (mail.markiert || (mail.messageId && gesperrt.has(mail.messageId))) continue;
-    const regel = regelFuer(mail, regeln);
-    if (regel && vorhanden.has(regel.zielOrdner)) plan.push({ mail, regel });
+    if (mail.markiert || (mail.messageId && gesperrt.has(mail.messageId)) || (eigene && mail.absender === eigene)) continue;
+    const ziel = zielFuer(mail, regeln, haupt);
+    if (ziel) plan.push({ mail, ziel });
     if (plan.length >= MAX_PRO_LAUF) break;
   }
   if (!plan.length) return { verschoben: 0 };
 
   const gruppen = new Map<string, number[]>();
-  for (const p of plan) gruppen.set(p.regel.zielOrdner, [...(gruppen.get(p.regel.zielOrdner) ?? []), p.mail.uid]);
+  for (const p of plan) gruppen.set(p.ziel.ordner, [...(gruppen.get(p.ziel.ordner) ?? []), p.mail.uid]);
   const neueUids = await ausPosteingangVerschieben(gruppen);
-
   const erledigt = plan.filter((p) => neueUids.has(p.mail.uid));
-  await prisma.mailVerschiebung.createMany({
-    data: erledigt.map((p) => ({
-      regelId: p.regel.id,
-      messageId: p.mail.messageId ?? null,
-      absender: p.mail.absenderName.slice(0, 200),
-      betreff: p.mail.betreff.slice(0, 300),
-      von: "INBOX",
-      nach: p.regel.zielOrdner,
-      uid: neueUids.get(p.mail.uid) ?? null,
-    })),
-  });
-  const proRegel = new Map<number, number>();
-  for (const p of erledigt) proRegel.set(p.regel.id, (proRegel.get(p.regel.id) ?? 0) + 1);
-  for (const [id, n] of proRegel) await prisma.mailRegel.update({ where: { id }, data: { treffer: { increment: n } } });
+  await protokollieren(erledigt, "INBOX", neueUids);
   return { verschoben: erledigt.length };
 }
 

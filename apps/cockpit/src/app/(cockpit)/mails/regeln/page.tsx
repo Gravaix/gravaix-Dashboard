@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Pause, RefreshCw, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Brush, Check, Pause, RefreshCw, RotateCcw, Sparkles, X } from "lucide-react";
 import { alleUebernehmen, jetztLernen, jetztSortieren, regelAnlegen, regelStatus, rueckgaengig } from "@/app/(cockpit)/mails/regeln/actions";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { kurzDatum, mailLink } from "@/lib/mail/format";
 import { sortierOrdner } from "@/lib/mail/imap";
 import { posteingangTreffer } from "@/lib/mail/regeln";
+import { ordnerSchritte, type Schritt } from "@/lib/mail/aufraeumen";
 
 export const metadata: Metadata = { title: "Mail-Regeln" };
 
@@ -65,12 +66,14 @@ export default async function RegelnPage({ searchParams }: PageProps<"/mails/reg
   ]);
   let ordner: string[] = [];
   let treffer = new Map<number, number>();
+  let schritte: Schritt[] = [];
   let postfachFehler = false;
   try {
     const offen = regeln.filter((r) => r.status !== "ABGELEHNT");
-    const [o, t] = await Promise.all([sortierOrdner(), posteingangTreffer(offen)]);
+    const [o, t, sch] = await Promise.all([sortierOrdner(), posteingangTreffer(offen), ordnerSchritte()]);
     ordner = o;
     treffer = t.zaehler;
+    schritte = sch;
   } catch {
     postfachFehler = true;
   }
@@ -86,7 +89,7 @@ export default async function RegelnPage({ searchParams }: PageProps<"/mails/reg
       </Button>
       <PageHeader
         title="Mail-Regeln"
-        description="Der Worker lernt, in welche Ordner du Mails bisher abgelegt hast, und schlägt Regeln vor. Übernommene Regeln sortieren neue Mails aus dem Posteingang alle 10 Minuten. Markierte Mails (Fähnchen) bleiben liegen, gelöscht wird nie etwas."
+        description="Alle 10 Minuten sortiert der Worker den Posteingang: zuerst Rechnungen (egal von wem) nach „4“, dann nach deinen übernommenen Regeln, dann Newsletter nach „7“. Kundenanfragen erkennt die KI und legt sie nach „1“. Mails mit Fähnchen bleiben liegen, gelöscht wird nie etwas."
       />
 
       {typeof params.meldung === "string" && <p className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm">{params.meldung}</p>}
@@ -95,7 +98,7 @@ export default async function RegelnPage({ searchParams }: PageProps<"/mails/reg
 
       <div className="mb-6 flex flex-wrap gap-2">
         <form action={jetztSortieren}>
-          <Button type="submit" size="sm" disabled={!aktiv.length}>
+          <Button type="submit" size="sm">
             <RefreshCw /> Jetzt sortieren
           </Button>
         </form>
@@ -104,7 +107,23 @@ export default async function RegelnPage({ searchParams }: PageProps<"/mails/reg
             <Sparkles /> Jetzt aus den Ordnern lernen
           </Button>
         </form>
+        <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/mails/aufraeumen" />}>
+          <Brush /> Aufräumen &amp; Ordner
+        </Button>
       </div>
+      {schritte.length > 0 && (
+        <div className="mb-6 rounded-xl border border-brand/40 p-4 text-sm">
+          <p className="font-medium">Ordnerstruktur noch nicht eingerichtet:</p>
+          <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+            {schritte.map((x) => (
+              <li key={x.text}>{x.text}</li>
+            ))}
+          </ul>
+          <Button size="sm" className="mt-3" nativeButton={false} render={<Link href="/mails/aufraeumen" />}>
+            Ansehen und einrichten
+          </Button>
+        </div>
+      )}
 
       <section className="mb-8">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -195,14 +214,15 @@ export default async function RegelnPage({ searchParams }: PageProps<"/mails/reg
                   <span className="block truncate font-medium">{v.absender}</span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {v.betreff} · nach {v.nach}
+                    {v.grund ? ` · ${v.grund}` : ""}
                   </span>
                 </span>
                 {v.rueckgaengig ? (
-                  <span className="text-xs text-muted-foreground">zurück im Posteingang</span>
+                  <span className="text-xs text-muted-foreground">{v.von === "INBOX" ? "zurück im Posteingang" : "zurückgelegt"}</span>
                 ) : (
                   <form action={rueckgaengig}>
                     <input type="hidden" name="id" value={v.id} />
-                    <Button type="submit" variant="ghost" size="sm" title="Zurück in den Posteingang – wird danach nicht wieder verschoben">
+                    <Button type="submit" variant="ghost" size="sm" title={v.von === "INBOX" ? "Zurück in den Posteingang – wird danach nicht wieder verschoben" : `Zurück nach „${v.von}“`}>
                       <RotateCcw /> Rückgängig
                     </Button>
                   </form>
