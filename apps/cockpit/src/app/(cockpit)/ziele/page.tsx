@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, Pencil } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, Gauge, Pencil, Table2, Target, TrendingUp, type LucideIcon } from "lucide-react";
+import { Symbol, type Ton } from "@/components/ton";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Fortschritt } from "@/components/ziele/fortschritt";
@@ -29,10 +30,25 @@ import {
 
 export const metadata: Metadata = { title: "Ziele" };
 
-function Kachel({ titel, children, className }: { titel: string; children: React.ReactNode; className?: string }) {
+function Kachel({
+  titel,
+  icon,
+  ton = "grau",
+  children,
+  className,
+}: {
+  titel: string;
+  icon?: LucideIcon;
+  ton?: Ton;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <section className={cn("flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4", className)}>
-      <h2 className="text-sm font-medium text-muted-foreground">{titel}</h2>
+    <section className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-4 md:p-5", className)}>
+      <h2 className="mb-1 flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
+        {icon && <Symbol icon={icon} ton={ton} />}
+        {titel}
+      </h2>
       {children}
     </section>
   );
@@ -87,7 +103,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
               key={j}
               href={`/ziele?jahr=${j}`}
               aria-current={j === jahr ? "page" : undefined}
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:text-brand"
             >
               {j}
             </Link>
@@ -111,7 +127,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
 
       <div className="grid gap-3 md:grid-cols-2">
         {dieserMonat ? (
-          <Kachel titel={`${MONATE[heute.monat - 1]} ${jahr}`}>
+          <Kachel titel={`${MONATE[heute.monat - 1]} ${jahr}`} icon={TrendingUp} ton="gold">
             <p className="text-5xl font-semibold tracking-tight">{centZuEuroRund(dieserMonat.istCent)}</p>
             <p className="text-sm text-muted-foreground">
               {dieserMonat.zielCent > 0 ? (
@@ -138,7 +154,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
             )}
           </Kachel>
         ) : (
-          <Kachel titel={jahr < heute.jahr ? `${jahr} abgeschlossen` : `${jahr} kommt noch`}>
+          <Kachel titel={jahr < heute.jahr ? `${jahr} abgeschlossen` : `${jahr} kommt noch`} icon={TrendingUp} ton="gold">
             <p className="text-5xl font-semibold tracking-tight">{centZuEuroRund(jahr < heute.jahr ? istJahrCent : zielJahr)}</p>
             <p className="text-sm text-muted-foreground">
               {jahr < heute.jahr
@@ -150,7 +166,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
           </Kachel>
         )}
 
-        <Kachel titel={`Jahr ${jahr}`}>
+        <Kachel titel={`Jahr ${jahr}`} icon={Target} ton="gold">
           <p className="text-3xl font-semibold tracking-tight">
             {centZuEuroRund(istJahrCent)}
             <span className="text-base font-normal text-muted-foreground"> von {zielJahr > 0 ? centZuEuroRund(zielJahr) : "– (kein Ziel)"}</span>
@@ -177,7 +193,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
           )}
         </Kachel>
 
-        <Kachel titel="Nächste Termine aus dem Plan" className="md:col-span-2">
+        <Kachel titel="Nächste Termine aus dem Plan" icon={CalendarClock} ton="lila" className="md:col-span-2">
           {terminListe.length ? (
             <TerminListe termine={terminListe} heute={tag} />
           ) : (
@@ -188,7 +204,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
           </Button>
         </Kachel>
 
-        <Kachel titel="Umsatz pro Monat" className="md:col-span-2">
+        <Kachel titel="Umsatz pro Monat" icon={BarChart3} ton="blau" className="md:col-span-2">
           <UmsatzDiagramm
             aktuell={istLaufend ? heute.monat : undefined}
             monate={monate.map((m) => ({
@@ -201,7 +217,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
           />
         </Kachel>
 
-        <Kachel titel={`Kennzahlen ${jahr}`} className="md:col-span-2">
+        <Kachel titel={`Kennzahlen ${jahr}`} icon={Gauge} ton="gruen" className="md:col-span-2">
           <KennzahlenBlock k={kennzahlen} />
           <p className="text-xs text-muted-foreground">
             Aus dem Auftragsboard: Anfragen und Quote nach Anlagedatum, Umsatz nach Erledigt-Datum. Für Quote, Quelle und Materialquote beim
@@ -209,7 +225,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
           </p>
         </Kachel>
 
-        <Kachel titel="Monate im Detail" className="md:col-span-2">
+        <Kachel titel="Monate im Detail" icon={Table2} ton="grau" className="md:col-span-2">
           <div className="-mx-4 overflow-x-auto px-4">
             <table className="w-full min-w-[34rem] text-sm tabular-nums">
               <thead className="text-xs text-muted-foreground">
