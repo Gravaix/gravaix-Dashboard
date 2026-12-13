@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AlertTriangle, Banknote, CalendarDays, ClipboardList, Inbox, ListTodo, Mail, Package, Plus, Receipt, Sparkles, Target, TimerReset, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Initialen, Marke, Symbol, type Ton } from "@/components/ton";
 import { PageHeader } from "@/components/page-header";
 import { Fortschritt } from "@/components/ziele/fortschritt";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
@@ -25,26 +26,6 @@ import { MONATE, prozent, stichtag, summe, umsatzJahr, zielBisHeute } from "@/li
 // erscheinen sofort, und fällt das Postfach oder der Kalender aus, bleibt der Rest sichtbar.
 
 const VORSCHAU = 5;
-
-type Ton = "rot" | "gold" | "blau" | "gruen" | "lila" | "grau";
-
-/** Farbiges Symbol-Kästchen, z. B. rot für Deadlines, blau für Mails. */
-const TON_KLASSE: Record<Ton, string> = {
-  rot: "bg-ton-rot/12 text-ton-rot",
-  gold: "bg-ton-gold/12 text-ton-gold",
-  blau: "bg-ton-blau/12 text-ton-blau",
-  gruen: "bg-ton-gruen/12 text-ton-gruen",
-  lila: "bg-ton-lila/12 text-ton-lila",
-  grau: "bg-muted text-muted-foreground",
-};
-
-function Symbol({ icon: Icon, ton, gross }: { icon: typeof Mail; ton: Ton; gross?: boolean }) {
-  return (
-    <span className={cn("grid shrink-0 place-items-center rounded-[9px]", gross ? "size-9" : "size-8", TON_KLASSE[ton])}>
-      <Icon className="size-4" />
-    </span>
-  );
-}
 
 function Karte({
   titel,
@@ -72,20 +53,6 @@ function Karte({
       </Link>
       {children}
     </section>
-  );
-}
-
-/** Kreis mit Initialen – Farbe bleibt pro Name gleich. */
-function Initialen({ name }: { name: string }) {
-  const teile = name.replace(/["'„“]/g, "").split(/[\s.@_-]+/).filter(Boolean);
-  const text = ((teile[0]?.[0] ?? "?") + (teile[1]?.[0] ?? "")).toUpperCase();
-  const toene: Ton[] = ["blau", "lila", "gruen", "gold", "rot"];
-  let h = 0;
-  for (const z of name) h = (h * 31 + z.charCodeAt(0)) >>> 0;
-  return (
-    <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", TON_KLASSE[toene[h % toene.length]])} aria-hidden>
-      {text}
-    </span>
   );
 }
 
@@ -397,7 +364,7 @@ async function HeuteZuTun() {
                 <Link href={p.href} className={cn(zeile, "my-0.5 items-center gap-3 py-2")}>
                   <Symbol icon={art.icon} ton={p.dringend ? "rot" : art.ton} gross />
                   <span className={cn("min-w-0 flex-1", p.dringend && "font-medium")}>{p.text}</span>
-                  {p.dringend && <span className="shrink-0 rounded-full bg-ton-rot/12 px-2.5 py-0.5 text-xs font-semibold text-ton-rot">dringend</span>}
+                  {p.dringend && <Marke ton="rot">dringend</Marke>}
                 </Link>
               </li>
             );

@@ -6,11 +6,22 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { ABGESCHLOSSEN, auftragNummer, SPALTEN } from "@/lib/auftrag/status";
 import { prisma } from "@/lib/db";
+import { cn } from "@/lib/utils";
+import type { AuftragStatus } from "@/generated/prisma/client";
 
 export const metadata: Metadata = { title: "Aufträge" };
 
 // Von „Erledigt“ nur die letzten paar zeigen, sonst wird die Spalte endlos.
 const ERLEDIGT_ANZAHL = 15;
+
+/** Farbpunkt je Spalte: von der Anfrage (blau) bis erledigt (grün). */
+const SPALTEN_PUNKT: Partial<Record<AuftragStatus, string>> = {
+  ANFRAGE: "bg-ton-blau",
+  ANGEBOT: "bg-ton-lila",
+  PRODUKTION: "bg-ton-gold",
+  VERSAND: "bg-ton-rot",
+  ERLEDIGT: "bg-ton-gruen",
+};
 const ABGESAGT_ANZAHL = 20;
 
 export default async function AuftraegePage() {
@@ -49,10 +60,13 @@ export default async function AuftraegePage() {
         {SPALTEN.map((spalte) => {
           const karten = alle.filter((a) => a.status === spalte.status);
           return (
-            <section key={spalte.status} className="w-[78%] shrink-0 snap-start rounded-xl bg-muted/50 p-2 md:w-auto">
-              <h2 className="flex items-center justify-between px-1.5 pt-1 pb-2 text-sm font-semibold">
-                {spalte.name}
-                <span className="text-xs font-normal text-muted-foreground tabular-nums">{karten.length}</span>
+            <section key={spalte.status} className="w-[78%] shrink-0 snap-start rounded-2xl border border-border/60 bg-card/40 p-2 md:w-auto">
+              <h2 className="flex items-center justify-between px-1.5 pt-1 pb-2.5 text-sm font-semibold">
+                <span className="flex items-center gap-2">
+                  <span className={cn("size-2 rounded-full", SPALTEN_PUNKT[spalte.status])} aria-hidden />
+                  {spalte.name}
+                </span>
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">{karten.length}</span>
               </h2>
               {karten.length === 0 ? (
                 <p className="px-1.5 pb-2 text-xs text-muted-foreground">Leer</p>
@@ -72,7 +86,7 @@ export default async function AuftraegePage() {
       </div>
 
       {abgesagt.length > 0 && (
-        <details className="mt-2 rounded-xl bg-muted/50 p-3 text-sm">
+        <details className="mt-2 rounded-2xl border border-border/60 bg-card/40 p-3 text-sm">
           <summary className="cursor-pointer font-medium">
             Abgesagt <span className="font-normal text-muted-foreground">(die letzten {abgesagt.length})</span>
           </summary>
