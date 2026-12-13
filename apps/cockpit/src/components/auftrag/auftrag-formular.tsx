@@ -45,11 +45,14 @@ export function AuftragFormular({
   werte,
   knopf,
   mail,
+  kunden = [],
 }: {
   aktion: (vorher: AuftragStand, form: FormData) => Promise<AuftragStand>;
   werte: AuftragWerte;
   knopf: string;
   mail?: AuftragMail;
+  /** Kundenkartei für die Vorschlagsliste */
+  kunden?: { name: string; email: string | null }[];
 }) {
   const [stand, ausfuehren, laeuft] = useActionState(aktion, {});
   const [preis, setPreis] = useState(werte.preis);
@@ -92,7 +95,27 @@ export function AuftragFormular({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor="kunde">Kunde</Label>
-          <Input id="kunde" name="kunde" defaultValue={werte.kunde} required className={FELD} placeholder="Firma oder Name" />
+          <Input
+            id="kunde"
+            name="kunde"
+            defaultValue={werte.kunde}
+            required
+            className={FELD}
+            placeholder="Firma oder Name"
+            list="kunden-liste"
+            autoComplete="off"
+            onChange={(e) => {
+              // Bekannter Kunde gewählt: E-Mail aus der Kartei übernehmen, wenn das Feld noch leer ist
+              const k = kunden.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase());
+              const feld = e.currentTarget.form?.elements.namedItem("kundeEmail");
+              if (k?.email && feld instanceof HTMLInputElement && !feld.value) feld.value = k.email;
+            }}
+          />
+          <datalist id="kunden-liste">
+            {kunden.map((k) => (
+              <option key={k.name} value={k.name} />
+            ))}
+          </datalist>
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="kundeEmail">E-Mail des Kunden</Label>

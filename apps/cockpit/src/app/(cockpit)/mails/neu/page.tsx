@@ -71,7 +71,7 @@ export default async function NeueMailPage({ searchParams }: PageProps<"/mails/n
     return (
       <>
         <PageHeader title="Neue Mail" />
-        <MailFormular vorlage={{ an: "", cc: "", betreff: "", text: "" }} />
+        <MailFormular vorlage={{ an: typeof params.an === "string" ? params.an.slice(0, 500) : "", cc: "", betreff: "", text: "" }} />
       </>
     );
   }

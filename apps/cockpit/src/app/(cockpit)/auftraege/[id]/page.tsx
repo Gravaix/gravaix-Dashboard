@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Mail } from "lucide-react";
+import { Mail, Users } from "lucide-react";
 import { auftragSpeichern } from "@/app/(cockpit)/auftraege/actions";
 import { AngebotListe } from "@/components/angebot/angebot-liste";
 import { AuftragDateien } from "@/components/auftrag/auftrag-dateien";
@@ -12,6 +12,7 @@ import { centZuEingabe } from "@/lib/auftrag/geld";
 import { auftragNummer } from "@/lib/auftrag/status";
 import { satzZuText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
+import { kundenVorschlaege } from "@/lib/kunde/kunde";
 
 export const metadata: Metadata = { title: "Auftrag" };
 
@@ -30,6 +31,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
     },
   });
   if (!a) notFound();
+  const kunden = await kundenVorschlaege();
   const hochgeladen = Number(suche.hochgeladen);
 
   return (
@@ -38,6 +40,16 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
         title={`${auftragNummer(a.id)} · ${a.titel}`}
         description={`Angelegt ${a.createdAt.toLocaleString("de-DE", DATUM)} · zuletzt geändert ${a.updatedAt.toLocaleString("de-DE", DATUM)}`}
       />
+      {a.kundeId && (
+        <Link
+          href={`/kunden/${a.kundeId}`}
+          className="mb-3 flex max-w-2xl items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
+        >
+          <Users className="size-4 shrink-0 text-muted-foreground" />
+          <span className="text-muted-foreground">Kundenkarte:</span>
+          <span className="truncate underline underline-offset-2">{a.kunde}</span>
+        </Link>
+      )}
       {a.mailMessageId && (
         <Link
           href={`/auftraege/${a.id}/mail`}
@@ -52,6 +64,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
       )}
       <AuftragFormular
         aktion={auftragSpeichern}
+        kunden={kunden}
         knopf="Speichern"
         werte={{
           id: a.id,

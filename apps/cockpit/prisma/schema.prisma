@@ -111,7 +111,10 @@ enum AuftragQuelle {
 model Auftrag {
   id           Int            @id @default(autoincrement())
   titel        String
+  /// Anzeigename des Kunden (wie eingetippt); verknüpft über kundeId mit der Kundenkartei
   kunde        String
+  kundeId      Int?
+  kundeKartei  Kunde?         @relation(fields: [kundeId], references: [id], onDelete: SetNull)
   kundeEmail   String?
   produkt      String?
   menge        Int?
@@ -142,6 +145,7 @@ model Auftrag {
 
   @@index([status])
   @@index([mailMessageId])
+  @@index([kundeId])
   @@map("auftrag")
 }
 
@@ -159,6 +163,27 @@ model AuftragDatei {
 
   @@index([auftragId])
   @@map("auftrag_datei")
+}
+
+// ---------------------------------------------------------------------------
+// Kundenkartei
+
+/// Ein Kunde. Wird beim Speichern eines Auftrags über den Namen gefunden oder neu angelegt.
+model Kunde {
+  id              Int       @id @default(autoincrement())
+  name            String
+  ansprechpartner String?
+  email           String?
+  telefon         String?
+  /// Anschrift, mehrzeilig (für Angebote)
+  anschrift       String?
+  notizen         String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  auftraege       Auftrag[]
+
+  @@index([name])
+  @@map("kunde")
 }
 
 // ---------------------------------------------------------------------------
