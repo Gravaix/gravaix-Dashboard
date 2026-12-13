@@ -1,0 +1,75 @@
+// Gravaix Worker – Hintergrundjobs ohne Bildschirm.
+// Läuft auf dem Server als eigener Container (docker compose: „worker“) aus demselben
+// Image wie das Cockpit und nutzt dieselben Bausteine (Datenbank, Postfach, Kalender).
+//
+// Feste Regeln gelten hier genauso: Mails werden nur gelesen – nie gelöscht, nie versendet.
+//
+// Starten (im Container):  npm run worker
+// Einmal alles laufen lassen und beenden (zum Testen):  npm run worker -- --einmal
+import { belegeAbholen } from "@/lib/belege/abholen";
+import { prisma } from "@/lib/db";
+import { deadlinesAbgleichen } from "@/lib/kalender/deadlines";
+import { MailNichtEingerichtet } from "@/lib/mail/imap";
+import { KalenderNichtEingerichtet } from "@/lib/kalender/caldav";
+import { JOBS, jobLaufen, type JobName } from "@/lib/worker/status";
+import { planTermineAbgleichen } from "@/lib/ziele/termine";
+
+const log = (text: string) => console.log(`[${new Date().toISOString()}] ${text}`);
+
+const AUFGABEN: Record<JobName, () => Promise<string>> = {
+  async belege() {
+    try {
+      const r = await belegeAbholen();
+      return r.neu === 1 ? "1 neuer Beleg" : `${r.neu} neue Belege (${r.geprueft} Mails mit PDF geprüft)`;
+    } catch (fehler) {
+      if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
+      throw fehler;
+    }
+  },
+  async kalender() {
+    try {
+      const d = await deadlinesAbgleichen();
+      const p = await planTermineAbgleichen();
+      if (d.fehlt || p.fehlt) return "Kalender „Aufträge“ oder „Termine“ fehlt – im Cockpit unter Kalender anlegen";
+      return `Deadlines ${d.eingetragen}/${d.entfernt}, Plan-Termine ${p.eingetragen}/${p.entfernt} (eingetragen/entfernt)`;
+    } catch (fehler) {
+      if (fehler instanceof KalenderNichtEingerichtet) return "Kalender nicht eingerichtet – übersprungen";
+      throw fehler;
+    }
+  },
+};
+
+let beenden = false;
+const naechster: Record<string, number> = {};
+
+async function runde() {
+  for (const name of Object.keys(AUFGABEN) as JobName[]) {
+    if (beenden || Date.now() < (naechster[name] ?? 0)) continue;
+    const r = await jobLaufen(name, AUFGABEN[name]);
+    log(`${JOBS[name].name}: ${r.ok ? "ok" : "FEHLER"} – ${r.meldung}`);
+    naechster[name] = Date.now() + JOBS[name].alleMinuten * 60_000;
+  }
+}
+
+async function main() {
+  const einmal = process.argv.includes("--einmal");
+  log(einmal ? "Worker: ein Durchlauf" : "Worker gestartet");
+  for (const signal of ["SIGTERM", "SIGINT"] as const) {
+    process.on(signal, () => {
+      log(`${signal} – beende nach der laufenden Aufgabe`);
+      beenden = true;
+    });
+  }
+  do {
+    await runde();
+    for (let i = 0; i < 60 && !beenden && !einmal; i++) await new Promise((r) => setTimeout(r, 1000));
+  } while (!beenden && !einmal);
+  await prisma.$disconnect();
+  log("Worker beendet");
+}
+
+main().catch(async (fehler) => {
+  console.error(fehler);
+  await prisma.$disconnect().catch(() => {});
+  process.exit(1);
+});

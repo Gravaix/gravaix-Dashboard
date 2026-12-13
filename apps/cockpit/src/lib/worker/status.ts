@@ -1,0 +1,46 @@
+import "server-only";
+import { prisma } from "@/lib/db";
+
+// Lebenszeichen der Hintergrundjobs. Der Worker schreibt nach jedem Lauf hierher,
+// das Cockpit zeigt an, wann zuletzt etwas lief und ob es Fehler gab.
+
+export const JOBS = {
+  belege: { name: "Belege abholen", alleMinuten: 10 },
+  kalender: { name: "Kalender abgleichen", alleMinuten: 360 },
+} as const;
+
+export type JobName = keyof typeof JOBS;
+
+/** Eine Aufgabe ausführen und das Ergebnis festhalten. Fehler werden gemeldet, aber nicht weitergeworfen. */
+export async function jobLaufen(name: JobName, aufgabe: () => Promise<string>) {
+  const start = Date.now();
+  let ok = true;
+  let meldung: string;
+  try {
+    meldung = await aufgabe();
+  } catch (fehler) {
+    ok = false;
+    meldung = fehler instanceof Error ? fehler.message : String(fehler);
+  }
+  const daten = { letzterLauf: new Date(), ok, meldung: meldung.slice(0, 500), dauerMs: Date.now() - start };
+  await prisma.workerJob.upsert({ where: { name }, create: { name, ...daten }, update: daten });
+  return { ok, meldung };
+}
+
+/** Stand aller Jobs für die Anzeige im Cockpit. „veraltet“ = deutlich länger nicht gelaufen als geplant. */
+export async function jobStand() {
+  const zeilen = await prisma.workerJob.findMany();
+  const jetzt = Date.now();
+  return (Object.keys(JOBS) as JobName[]).map((name) => {
+    const z = zeilen.find((j) => j.name === name);
+    const grenze = JOBS[name].alleMinuten * 3 * 60_000;
+    return {
+      name,
+      titel: JOBS[name].name,
+      letzterLauf: z?.letzterLauf ?? null,
+      ok: z?.ok ?? null,
+      meldung: z?.meldung ?? null,
+      veraltet: !z || jetzt - z.letzterLauf.getTime() > grenze,
+    };
+  });
+}

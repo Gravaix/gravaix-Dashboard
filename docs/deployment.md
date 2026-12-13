@@ -46,6 +46,26 @@ Dieselbe Version nochmal versuchen (z. B. nach einem Netzwerkproblem):
 
 Bei Fehlern: die letzten Zeilen aus `~/deploy.log` an Claude schicken.
 
+## Hintergrund-Worker
+
+Neben dem Cockpit läuft ein zweiter Container `worker` (gleiches Programm, ohne Webseite).
+Er sucht alle 10 Minuten im Postfach nach Rechnungs-PDFs (Ordner „4 Rechnungen“ und
+Rechnungen im Posteingang) und gleicht alle 6 Stunden die Kalender ab. Das Postfach
+wird dabei **nur gelesen** – der Worker hat keine Zugangsdaten zum Senden.
+
+Ob er läuft, steht im Cockpit unter **Belege für Lexware** (unten „Hintergrund-Worker“).
+Auf dem Server (im Ordner `~/gravaix/infra`):
+
+```bash
+docker compose logs --tail 50 worker
+```
+
+Neu starten:
+
+```bash
+docker compose restart worker
+```
+
 ## Wichtig
 
 - Auf dem Server **keine Dateien im Repo-Ordner `~/gravaix` von Hand ändern**

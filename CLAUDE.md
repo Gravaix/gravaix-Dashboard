@@ -57,7 +57,7 @@ Dieses Repo enthält das interne Gravaix-Cockpit (Phase 1) und später den Onlin
 ## Ordnerstruktur (Ziel)
 ```
 /apps/cockpit      Next.js-Cockpit
-/apps/worker       Hintergrundjobs (Mail-Sync usw.)
+/apps/cockpit/src/worker  Hintergrundjobs (eigener Container „worker“, gleiches Image wie das Cockpit)
 /apps/shop         Phase 2: Storefront
 /apps/medusa       Phase 2: Shop-Backend
 /infra             docker-compose.yml, Caddyfile, Setup- und Backup-Skripte

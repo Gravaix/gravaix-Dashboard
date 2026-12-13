@@ -509,3 +509,99 @@ export async function gesendetAblegen(roh: Buffer) {
 export async function beantwortetMarkieren(pfad: string, uid: number) {
   await mitOrdner(pfad, (c) => c.messageFlagsAdd(String(uid), ["\\Answered"], { uid: true }), true);
 }
+
+// ---------------------------------------------------------------------------
+// Rechnungs-PDFs für Lexware (läuft im Worker, nur lesend)
+
+/** Wörter, an denen eine Rechnung im Posteingang zu erkennen ist (Betreff oder Dateiname). */
+const RECHNUNG_WORT = /rechnung|invoice|beleg|quittung|receipt|gutschrift|faktura/i;
+
+function istPdf(typ: string | undefined, name: string | undefined) {
+  return typ?.toLowerCase() === "application/pdf" || /\.pdf$/i.test(name ?? "");
+}
+
+/** Namen aller PDF-Teile laut Mail-Struktur (ohne die Mail herunterzuladen). */
+function pdfNamen(teil?: MessageStructureObject): string[] {
+  if (!teil) return [];
+  const name = teil.dispositionParameters?.filename ?? teil.parameters?.name;
+  const eigen = !teil.childNodes?.length && istPdf(teil.type, name) ? [name ?? ""] : [];
+  return [...eigen, ...(teil.childNodes ?? []).flatMap(pdfNamen)];
+}
+
+export type BelegFund = {
+  mailId: string;
+  ordner: string;
+  uid: number;
+  /** Nur bei Mails, die noch nicht bekannt waren */
+  neu?: {
+    absender: string;
+    betreff: string;
+    datum: Date;
+    anhaenge: { nr: number; dateiname: string; groesse: number }[];
+  };
+};
+
+/**
+ * Mails mit PDF-Anhang seit `seit`: alle aus dem Ordner „4 Rechnungen“ (samt Unterordnern),
+ * aus dem Posteingang nur die, deren Betreff oder Dateiname nach Rechnung aussieht.
+ * Eigene Mails (von MAIL_USER) zählen nicht. Bereits bekannte Mails werden nicht
+ * heruntergeladen – für sie kommt nur der aktuelle Ort zurück.
+ */
+export async function belegeSuchen(seit: Date, bekannt: Set<string>): Promise<BelegFund[]> {
+  const eigene = (process.env.MAIL_USER ?? "").toLowerCase();
+  return mitPostfach(async (c) => {
+    const ordner = (await c.list())
+      .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
+      .map((o) => ({ pfad: o.path, posteingang: o.specialUse === "\\Inbox", rechnungen: /^4\s/.test(o.path.split(o.delimiter || "/")[0]) }))
+      .filter((o) => o.posteingang || o.rechnungen);
+
+    const funde: BelegFund[] = [];
+    for (const o of ordner) {
+      const lock = await c.getMailboxLock(o.pfad, { readOnly: true });
+      try {
+        const uids = (await c.search({ since: seit }, { uid: true })) || [];
+        if (!uids.length) continue;
+        const kandidaten: { uid: number; mailId: string }[] = [];
+        for await (const m of c.fetch(uids.join(","), { uid: true, envelope: true, bodyStructure: true }, { uid: true })) {
+          const namen = pdfNamen(m.bodyStructure);
+          if (!namen.length) continue;
+          const von = m.envelope?.from?.[0]?.address?.toLowerCase();
+          if (eigene && von === eigene) continue;
+          if (!o.rechnungen && !RECHNUNG_WORT.test(m.envelope?.subject ?? "") && !namen.some((n) => RECHNUNG_WORT.test(n))) continue;
+          const validity = c.mailbox ? String(c.mailbox.uidValidity) : "0";
+          kandidaten.push({ uid: m.uid, mailId: m.envelope?.messageId || `${o.pfad}#${validity}#${m.uid}` });
+        }
+
+        for (const k of kandidaten) {
+          if (bekannt.has(k.mailId)) {
+            funde.push({ mailId: k.mailId, ordner: o.pfad, uid: k.uid });
+            continue;
+          }
+          const m = await c.fetchOne(String(k.uid), { uid: true, source: true }, { uid: true });
+          if (!m || !m.source) continue;
+          const mail = await simpleParser(m.source);
+          const anhaenge = mail.attachments
+            .map((a, nr) => ({ a, nr }))
+            .filter(({ a }) => istPdf(a.contentType, a.filename))
+            .map(({ a, nr }) => ({ nr, dateiname: a.filename || `anhang-${nr + 1}.pdf`, groesse: a.size }));
+          if (!anhaenge.length) continue;
+          const von = zuAdressen(mail.from)[0];
+          funde.push({
+            mailId: k.mailId,
+            ordner: o.pfad,
+            uid: k.uid,
+            neu: {
+              absender: (von?.name || von?.adresse || "(unbekannt)").slice(0, 200),
+              betreff: (mail.subject || "(kein Betreff)").slice(0, 300),
+              datum: mail.date ?? new Date(),
+              anhaenge,
+            },
+          });
+        }
+      } finally {
+        lock.release();
+      }
+    }
+    return funde;
+  });
+}
