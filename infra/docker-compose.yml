@@ -40,6 +40,29 @@ services:
       postgres:
         condition: service_healthy
 
+  # Hintergrundjobs (Rechnungs-PDFs für Lexware finden, Kalender nachziehen).
+  # Gleiches Image wie das Cockpit, aber ohne Webseite. Bekommt bewusst KEINE
+  # SMTP-Daten: der Worker kann Mails nur lesen, nie versenden.
+  # Log ansehen (auf dem Server, im Ordner infra):  docker compose logs --tail 50 worker
+  worker:
+    build: ../apps/cockpit
+    restart: unless-stopped
+    init: true
+    command: ["sh", "-c", "npx prisma migrate deploy && exec node --conditions=react-server --import tsx src/worker/main.ts"]
+    environment:
+      DATABASE_URL: postgresql://cockpit:${POSTGRES_PASSWORD}@postgres:5432/cockpit
+      BETTER_AUTH_URL: ${COCKPIT_URL:-https://cockpit.gravaix.de}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_IMAP_HOST: ${MAIL_IMAP_HOST:-imap.ionos.de}
+      MAIL_IMAP_PORT: ${MAIL_IMAP_PORT:-993}
+      RADICALE_URL: http://radicale:5232
+      RADICALE_USER: ${RADICALE_USER:-celiano}
+      RADICALE_PASSWORD: ${RADICALE_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # Kalender (CalDAV) – von außen nur über Caddy unter cal.gravaix.de erreichbar.
   radicale:
     build: ./radicale

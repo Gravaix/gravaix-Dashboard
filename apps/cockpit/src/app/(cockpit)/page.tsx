@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarDays, ClipboardList, Mail, Target, TimerReset } from "lucide-react";
+import { AlertTriangle, CalendarDays, ClipboardList, Mail, Receipt, Target, TimerReset } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Fortschritt } from "@/components/ziele/fortschritt";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
@@ -14,6 +14,7 @@ import { berlinZuDate, heute, tagName, tagPlus, zeitVon } from "@/lib/kalender/z
 import { adresseKurz, kurzDatum, nachrichtLink } from "@/lib/mail/format";
 import { neueAnfragen } from "@/lib/mail/imap";
 import { cn } from "@/lib/utils";
+import { jobStand } from "@/lib/worker/status";
 import { MONATE, prozent, stichtag, summe, umsatzJahr, zielBisHeute } from "@/lib/ziele/umsatz";
 
 // Übersicht: jede Karte lädt für sich (Mails brauchen etwas länger) – die anderen
@@ -252,6 +253,43 @@ async function Umsatz() {
   );
 }
 
+async function Belege() {
+  const [offen, anzahl, jobs] = await Promise.all([
+    prisma.beleg.findMany({ where: { status: "OFFEN" }, orderBy: [{ datum: "asc" }, { id: "asc" }], take: 4 }),
+    prisma.beleg.count({ where: { status: "OFFEN" } }),
+    jobStand(),
+  ]);
+  const problem = jobs.find((j) => j.veraltet || j.ok === false);
+  return (
+    <Karte titel="Belege für Lexware" icon={Receipt} zahl={anzahl} href="/belege">
+      {problem && (
+        <p className="-mt-1 mb-2 flex items-center gap-1.5 text-xs font-medium text-destructive">
+          <AlertTriangle className="size-3.5" />
+          {problem.letzterLauf ? `Worker: „${problem.titel}“ ${problem.ok === false ? "mit Fehler" : "läuft nicht mehr"}` : "Worker noch nie gelaufen"}
+        </p>
+      )}
+      {offen.length === 0 ? (
+        <Leer>Alle Rechnungen sind in Lexware.</Leer>
+      ) : (
+        <ul className="grid">
+          {offen.map((b) => (
+            <li key={b.id}>
+              <Link href="/belege" className={zeile}>
+                <span className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums">{kurzDatum(b.datum)}</span>
+                <span className="min-w-0 truncate">
+                  {b.absender}
+                  <span className="text-muted-foreground"> · {b.dateiname}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {anzahl > offen.length && <p className="mt-1 text-xs text-muted-foreground">und {anzahl - offen.length} weitere</p>}
+    </Karte>
+  );
+}
+
 export default function UebersichtPage() {
   return (
     <>
@@ -273,6 +311,9 @@ export default function UebersichtPage() {
         </Suspense>
         <Suspense fallback={<Laedt titel="Offene Aufträge" icon={ClipboardList} href="/auftraege" />}>
           <OffeneAuftraege />
+        </Suspense>
+        <Suspense fallback={<Laedt titel="Belege für Lexware" icon={Receipt} href="/belege" />}>
+          <Belege />
         </Suspense>
       </div>
     </>

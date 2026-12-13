@@ -204,3 +204,49 @@ model PlanTermin {
   @@index([datum])
   @@map("plan_termin")
 }
+
+// ---------------------------------------------------------------------------
+// Worker: Rechnungs-PDFs aus dem Postfach, die noch in Lexware müssen
+
+enum BelegStatus {
+  OFFEN
+  ERLEDIGT
+  IGNORIERT
+}
+
+/// Ein PDF-Anhang aus dem Postfach (Ordner „4 Rechnungen“ oder Posteingang), den der Worker gefunden hat.
+/// Die Mail selbst bleibt im Postfach – hier steht nur, wo sie liegt und ob sie schon in Lexware ist.
+model Beleg {
+  id         Int         @id @default(autoincrement())
+  /// Message-ID der Mail (oder Ersatzkennung, falls die Mail keine hat)
+  mailId     String
+  /// Nummer des Anhangs in der Mail (wie beim Herunterladen im Cockpit)
+  anhangNr   Int
+  dateiname  String
+  groesse    Int
+  absender   String
+  betreff    String
+  datum      DateTime
+  /// Zuletzt bekannter Ort im Postfach
+  ordner     String
+  uid        Int
+  status     BelegStatus @default(OFFEN)
+  erledigtAm DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@unique([mailId, anhangNr])
+  @@index([status, datum])
+  @@map("beleg")
+}
+
+/// Lebenszeichen des Workers: wann lief welche Aufgabe zuletzt, und ging es gut?
+model WorkerJob {
+  name        String   @id
+  letzterLauf DateTime
+  ok          Boolean
+  meldung     String?
+  dauerMs     Int
+
+  @@map("worker_job")
+}
