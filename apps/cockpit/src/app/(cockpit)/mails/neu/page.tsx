@@ -7,6 +7,9 @@ import { VerlaufListe } from "@/components/mail/verlauf-liste";
 import { MailFormular, type Vorlage } from "@/components/mail/mail-formular";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { datumText } from "@/lib/angebot/angebot";
+import { firmendatenLaden } from "@/lib/angebot/firma";
+import { prisma } from "@/lib/db";
 import { adresseLang, langDatum, mailLink, nachrichtLink } from "@/lib/mail/format";
 import { mailLesen, verlauf, type Adresse } from "@/lib/mail/imap";
 
@@ -32,6 +35,36 @@ export default async function NeueMailPage({ searchParams }: PageProps<"/mails/n
   const pfad = typeof params.ordner === "string" ? params.ordner : "";
   const uid = Number(params.uid);
   const allen = params.art === "allen";
+
+  // Angebot per Mail: Empfänger, Betreff und Text vorbelegt, PDF hängt an
+  const angebotId = Number(params.angebot);
+  if (Number.isInteger(angebotId) && angebotId > 0) {
+    const [a, firma] = await Promise.all([
+      prisma.angebot.findUnique({ where: { id: angebotId }, include: { auftrag: { select: { titel: true, kundeEmail: true } } } }),
+      firmendatenLaden(),
+    ]);
+    if (!a) notFound();
+    return (
+      <>
+        <div className="mb-2">
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={`/angebote/${a.id}`} />}>
+            <ArrowLeft />
+            Zurück zum Angebot
+          </Button>
+        </div>
+        <PageHeader title={`Angebot ${a.nummer} senden`} />
+        <MailFormular
+          vorlage={{
+            an: a.auftrag?.kundeEmail ?? "",
+            cc: "",
+            betreff: `Ihr Angebot ${a.nummer}${a.auftrag ? ` – ${a.auftrag.titel}` : ""}`,
+            text: `Guten Tag,\n\nvielen Dank für Ihre Anfrage. Im Anhang finden Sie mein Angebot ${a.nummer}, gültig bis ${datumText(a.gueltigBis)}.\n\nBei Fragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n${firma.inhaber || firma.name}\n`,
+            angebot: { id: a.id, datei: `Angebot-${a.nummer}.pdf` },
+          }}
+        />
+      </>
+    );
+  }
 
   // Neue Mail ohne Bezug
   if (!pfad || !uid) {

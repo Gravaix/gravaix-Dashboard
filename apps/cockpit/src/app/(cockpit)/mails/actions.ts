@@ -6,6 +6,7 @@ import { getSession } from "@/lib/session";
 import { istFarbe } from "@/lib/mail/faehnchen";
 import { adressbuchLaden, faehnchenSetzen, gelesenSetzen, ordnerListe, verschiebeZiele, verschieben, type Kontakt } from "@/lib/mail/imap";
 import { mailSenden } from "@/lib/mail/smtp";
+import { angebotAlsPdf } from "@/lib/angebot/pdf";
 import { mailLink, nachrichtLink } from "@/lib/mail/format";
 
 // Server-Aktionen sind per POST direkt erreichbar – daher hier selbst den Login prüfen.
@@ -75,9 +76,18 @@ export async function senden(_vorher: SendenStand, form: FormData): Promise<Send
   if (an.length + cc.length > 20) return { fehler: "Höchstens 20 Empfänger auf einmal." };
   if (!betreff) return { fehler: "Bitte einen Betreff eingeben." };
 
+  // Angebot als PDF anhängen – frisch erzeugt, damit der aktuelle Stand rausgeht.
+  const angebotId = Number(form.get("angebot")) || 0;
+  let anhaenge: { name: string; typ: string; inhalt: Uint8Array }[] | undefined;
+  if (angebotId) {
+    const pdf = await angebotAlsPdf(angebotId);
+    if (!pdf) return { fehler: "Das Angebot gibt es nicht mehr." };
+    anhaenge = [{ name: pdf.name, typ: "application/pdf", inhalt: pdf.inhalt }];
+  }
+
   let hinweise: string[];
   try {
-    ({ hinweise } = await mailSenden({ an, cc, betreff, text, antwortAuf }));
+    ({ hinweise } = await mailSenden({ an, cc, betreff, text, antwortAuf, anhaenge }));
   } catch (fehler) {
     const meldung = fehler instanceof Error ? fehler.message : String(fehler);
     return { fehler: `Senden fehlgeschlagen, die Mail ist nicht raus. (${meldung})` };
@@ -85,6 +95,7 @@ export async function senden(_vorher: SendenStand, form: FormData): Promise<Send
 
   revalidatePath("/mails");
   const extra = { gesendet: hinweise.length ? "teilweise" : "1" };
+  if (angebotId) redirect(`/angebote/${angebotId}?gesendet=${extra.gesendet}`);
   redirect(antwortAuf ? nachrichtLink(antwortAuf.pfad, antwortAuf.uid, extra) : mailLink("INBOX", extra));
 }
 
