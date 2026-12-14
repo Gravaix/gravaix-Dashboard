@@ -77,7 +77,7 @@ export async function sendungAktion(form: FormData) {
       await prisma.sendung.update({ where: { id }, data: { ausgeblendet: was === "ausblenden" } });
       break;
     case "zugestellt":
-      await prisma.sendung.update({ where: { id }, data: { status: "ZUGESTELLT", ankunft: new Date(`${berlinTag(new Date())}T00:00:00Z`), ankunftBis: null, meldung: "Von Hand als angekommen markiert", meldungAm: new Date() } });
+      await prisma.sendung.update({ where: { id }, data: { status: "ZUGESTELLT", ankunft: s.ankunft && s.ankunft < new Date() ? s.ankunft : new Date(`${berlinTag(new Date())}T00:00:00Z`), ankunftBis: null, meldung: "Von Hand als angekommen markiert", meldungAm: new Date() } });
       break;
     case "richtung":
       await prisma.sendung.update({ where: { id }, data: { richtung: s.richtung === "EINGEHEND" ? "AUSGEHEND" : "EINGEHEND", vonHand: true } });

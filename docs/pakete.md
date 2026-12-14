@@ -38,6 +38,12 @@ es wird nichts bei den Paketdiensten abgefragt. Den ganz aktuellen Stand zeigt d
 
 Mails werden nur gelesen, nie verschoben oder gelöscht.
 
+## Pakete ohne Zustell-Mail
+Nicht jeder Shop oder Paketdienst schickt eine Mail, wenn das Paket da ist. Darum:
+- Kommt **4 Tage** nach der letzten Mail nichts mehr (oder ist der angekündigte Tag vorbei),
+  steht das Paket unter **„Schon angekommen?“**. Ein Tipp auf **„Ist da“** legt es ab.
+- Nach **14 Tagen** ohne Nachricht gilt es automatisch als angekommen.
+
 ## Selbst eingreifen
 - **Jetzt prüfen** (oben auf der Seite): Mails sofort durchsuchen statt auf die 10 Minuten zu warten
 - **+**: Sendungsnummer von Hand eintragen (Paketdienst wird automatisch erkannt)
