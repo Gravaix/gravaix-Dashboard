@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Search, UserPlus } from "lucide-react";
+import { Search } from "lucide-react";
+import { Gruppe, LeereZeile, PlusKnopf, Umschalter, Zeile } from "@/components/liste";
 import { PageHeader } from "@/components/page-header";
-import { Initialen, Marke } from "@/components/ton";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Initialen } from "@/components/ton";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
 import { ABGESCHLOSSEN } from "@/lib/auftrag/status";
 import { prisma } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Kunden" };
 
-const DATUM = { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" } as const;
+const KURZ = { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit" } as const;
+
 
 export default async function KundenPage({ searchParams }: PageProps<"/kunden">) {
   const params = await searchParams;
@@ -44,55 +44,88 @@ export default async function KundenPage({ searchParams }: PageProps<"/kunden">)
     })
     .sort((a, b) => (b.letzter?.getTime() ?? b.createdAt.getTime()) - (a.letzter?.getTime() ?? a.createdAt.getTime()));
   const stammkunden = zeilen.filter((z) => z.anzahl >= 2).length;
+  const sortierung = params.sortierung === "name" ? "name" : "zuletzt";
+  const hier = (extra: Record<string, string>) => `/kunden?${new URLSearchParams({ ...(q ? { q } : {}), ...extra })}`;
+
+  // Gruppen: nach Buchstaben (wie Kontakte) oder offen/zuletzt
+  type Z = (typeof zeilen)[number];
+  const gruppen: { titel?: string; liste: Z[] }[] = [];
+  if (sortierung === "name") {
+    const sortiert = [...zeilen].sort((a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }));
+    for (const k of sortiert) {
+      const b = k.name.trim().charAt(0).toLocaleUpperCase("de").normalize("NFD").charAt(0);
+      const titel = /[A-Z]/.test(b) ? b : "#";
+      const g = gruppen.at(-1);
+      if (g?.titel === titel) g.liste.push(k);
+      else gruppen.push({ titel, liste: [k] });
+    }
+  } else {
+    const offen = zeilen.filter((z) => z.offen > 0);
+    const rest = zeilen.filter((z) => z.offen === 0);
+    if (offen.length) gruppen.push({ titel: "Mit offenen Aufträgen", liste: offen });
+    if (rest.length) gruppen.push({ titel: offen.length ? "Zuletzt" : undefined, liste: rest });
+  }
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Kunden"
-          description={q ? `${zeilen.length} Treffer` : `${zeilen.length} Kunden · ${stammkunden} mit mehreren Aufträgen`}
-        />
-        <Button nativeButton={false} render={<Link href="/kunden/neu" />}>
-          <UserPlus />
-          Neuer Kunde
-        </Button>
-      </div>
+      <PageHeader title="Kunden" description={q ? `${zeilen.length} Treffer` : `${zeilen.length} Kunden · ${stammkunden} Stammkunden`}>
+        <PlusKnopf href="/kunden/neu" label="Neuer Kunde" />
+      </PageHeader>
 
-      <form className="relative mb-5 max-w-md">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input name="q" defaultValue={q} placeholder="Name, E-Mail, Ort …" aria-label="Kunden suchen" className="h-10 pl-9" />
+      <form className="mb-4 flex items-center gap-2" role="search">
+        {sortierung === "name" && <input type="hidden" name="sortierung" value="name" />}
+        <label className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Name, E-Mail, Ort"
+            aria-label="Kunden suchen"
+            enterKeyHint="search"
+            className="h-9 w-full rounded-[10px] bg-muted pr-3 pl-8 text-[17px] outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40 md:text-[15px]"
+          />
+        </label>
+        {q && (
+          <Link href={sortierung === "name" ? "/kunden?sortierung=name" : "/kunden"} className="px-1 text-[17px] text-brand hover:opacity-80 md:text-[15px]">
+            Abbrechen
+          </Link>
+        )}
       </form>
 
+      <Umschalter
+        aktiv={sortierung}
+        optionen={[
+          { wert: "zuletzt", name: "Zuletzt", href: hier({}) },
+          { wert: "name", name: "A–Z", href: hier({ sortierung: "name" }) },
+        ]}
+      />
+
       {zeilen.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          {q ? "Kein Kunde gefunden." : "Noch keine Kunden. Sie entstehen automatisch, sobald du einen Auftrag anlegst."}
-        </p>
+        <Gruppe>
+          <LeereZeile>{q ? "Kein Kunde gefunden." : "Noch keine Kunden. Sie entstehen automatisch, sobald du einen Auftrag anlegst."}</LeereZeile>
+        </Gruppe>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-          {zeilen.map((k) => (
-            <li key={k.id}>
-              <Link href={`/kunden/${k.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 hover:bg-muted/50 md:px-4">
-                <Initialen name={k.name} />
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">{k.name}</span>
-                    {k.offen > 0 && <Marke ton="blau">{k.offen} offen</Marke>}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {[k.ansprechpartner, k.email].filter(Boolean).join(" · ") || "keine Kontaktdaten"}
-                  </span>
-                </span>
-                <span className="text-right">
-                  <span className="block text-sm font-semibold tabular-nums">{k.umsatz ? centZuEuroRund(k.umsatz) : "–"}</span>
-                  <span className="block text-xs text-muted-foreground">
+        gruppen.map((g, i) => (
+          <Gruppe key={g.titel ?? i} titel={g.titel}>
+            {g.liste.map((k) => (
+              <Zeile
+                key={k.id}
+                href={`/kunden/${k.id}`}
+                links={<Initialen name={k.name} className="size-10 text-[13px]" />}
+                titel={<span className="font-medium">{k.name}</span>}
+                unter={
+                  <>
+                    {k.offen > 0 && <span className="font-medium text-ton-blau">{k.offen} offen · </span>}
                     {k.anzahl === 1 ? "1 Auftrag" : `${k.anzahl} Aufträge`}
-                    <span className="hidden sm:inline">{k.letzter && ` · ${k.letzter.toLocaleDateString("de-DE", DATUM)}`}</span>
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                    {k.ansprechpartner || k.email ? ` · ${[k.ansprechpartner, k.email].filter(Boolean).join(" · ")}` : ""}
+                  </>
+                }
+                wert={k.umsatz ? centZuEuroRund(k.umsatz) : k.letzter ? k.letzter.toLocaleDateString("de-DE", KURZ) : undefined}
+              />
+            ))}
+          </Gruppe>
+        ))
       )}
     </>
   );

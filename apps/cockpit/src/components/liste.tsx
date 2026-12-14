@@ -146,3 +146,17 @@ export function KopfLink({ href, children }: { href: string; children: React.Rea
     </Link>
   );
 }
+
+/** Runder Knopf oben rechts mit eigenem Symbol, z. B. Stift für „Neue Mail“. */
+export function KreisKnopf({ href, label, icon: Icon }: { href: string; label: string; icon: LucideIcon }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-85"
+    >
+      <Icon className="size-[18px]" strokeWidth={2.3} aria-hidden />
+    </Link>
+  );
+}

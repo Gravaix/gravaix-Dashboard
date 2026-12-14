@@ -37,9 +37,14 @@ Danach die `.env` im Passwort-Manager aktualisieren (`cat ~/gravaix/infra/.env`)
 
 ## Gut zu wissen
 
+- **Aufbau wie Apple Mail:** „Mails“ öffnet den Posteingang. Am Handy führt oben
+  links **‹ Postfächer** zur Übersicht: Posteingang, Unbeantwortet, Markiert,
+  Anfragen (KI), alle Ordner und die Werkzeuge (Belege, Mail-Regeln). Am Mac steht
+  das als Spalte links. Der Stift oben rechts schreibt eine neue Mail; in einer
+  Mail stehen Antworten, Allen, Auftrag und Termin als Knöpfe oben.
 - **Gelesen:** Öffnest du eine ungelesene Mail, wird sie als gelesen markiert –
   auch in Apple Mail und am iPhone. Mit „Als ungelesen markieren“ stellst du das zurück.
-- **Senden:** „Neue Mail“ über der Liste oder „Antworten“ / „Allen antworten“ in
+- **Senden:** Stift oben rechts (Neue Mail) oder „Antworten“ / „Allen antworten“ in
   einer Mail. Raus geht eine Mail erst, wenn du nach „Senden …“ noch einmal
   „Ja, jetzt senden“ bestätigst. Gesendete Mails liegen danach im Ordner
   „Gesendet“, also auch in Apple Mail. Als Absender erscheint
@@ -77,7 +82,7 @@ Einrichten: `docs/ki-einrichten.md`.
 
 ## Mail-Regeln: Posteingang automatisch sortieren
 
-Unter **Mails → Mail-Regeln** (in der Seitenleiste, am Handy unter der Ordner-Auswahl).
+Unter **Mails → Mail-Regeln** (am Mac in der Spalte links unter „Werkzeuge“, am Handy oben links auf **‹ Postfächer** tippen).
 
 1. **Lernen:** Einmal am Tag schaut der Worker, wo du Mails der letzten 12 Monate
    selbst abgelegt hast. Liegen mindestens 3 Mails eines Absenders zu mindestens 90 %
@@ -147,7 +152,7 @@ Unter **Mails → Mail-Regeln → „Aufräumen & Ordner“**:
 - **Unbeantwortet:** Kundenmails in „1 Kunden & Anfragen“ (letzte 60 Tage), auf die
   du noch nicht geantwortet hast, älteste zuerst.
 
-Beide Ansichten stehen über der Ordnerliste, am Handy unter der Ordner-Auswahl.
+Beide Ansichten stehen oben in den Postfächern (am Mac in der Spalte links, am Handy über **‹ Postfächer**).
 
 ### Welcher Ordner wofür
 
