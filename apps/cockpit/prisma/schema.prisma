@@ -697,3 +697,34 @@ model SendungMail {
   @@index([mailId])
   @@map("sendung_mail")
 }
+
+/// Push-Hinweise: ein Gerät (iPhone, Mac-Browser), das Mitteilungen bekommt
+model PushAbo {
+  id        Int      @id @default(autoincrement())
+  /// Adresse beim Push-Dienst des Geräts (Apple, Google, Mozilla)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  /// Kurzer Gerätename, z. B. „iPhone“
+  geraet    String
+  /// Welche Hinweise: pakete, anfragen, deadlines, freigaben
+  arten     String[] @default(["pakete", "anfragen", "deadlines", "freigaben"])
+  createdAt DateTime @default(now())
+
+  @@map("push_abo")
+}
+
+/// Bereits verschickte Hinweise (damit jeder nur einmal kommt)
+model PushHinweis {
+  id         Int      @id @default(autoincrement())
+  /// z. B. „anfrage:12“ oder „deadline:5:2026-12-15“
+  schluessel String   @unique
+  titel      String
+  text       String
+  /// So viele Geräte haben ihn bekommen
+  geraete    Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("push_hinweis")
+}

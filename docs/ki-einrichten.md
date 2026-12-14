@@ -126,8 +126,10 @@ grep -v '^KI_MODELL=' .env > .env.neu && echo 'KI_MODELL=claude-haiku-5-5' >> .e
 mv .env.neu .env && chmod 600 .env && docker compose up -d worker
 ```
 
-Zusätzliche Bremse: Der Worker prüft höchstens **200 Mails pro 24 Stunden**
-(`KI_MAX_PRO_TAG` in der `.env`).
+Zusätzliche Bremse: Der Worker prüft höchstens **200 Mails von Menschen pro 24 Stunden**
+(`KI_MAX_PRO_TAG` in der `.env`) und dazu höchstens 60 % davon an Systemmails (Versand,
+Rechnungen, Konten – also 120). Mails von Menschen kommen immer zuerst dran, damit eine
+Kundenanfrage nie am Limit scheitert.
 
 ## Ausschalten
 
