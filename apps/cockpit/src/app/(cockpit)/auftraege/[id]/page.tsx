@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Mail, Users } from "lucide-react";
+import { Camera, CheckCircle2, ChevronLeft, FileText, Mail, PenLine } from "lucide-react";
 import { auftragSpeichern, statusSetzen } from "@/app/(cockpit)/auftraege/actions";
 import { Button } from "@/components/ui/button";
 import { AngebotListe } from "@/components/angebot/angebot-liste";
@@ -11,17 +10,16 @@ import { FOTO_FEHLER } from "@/lib/datei-typen";
 import { AuftragFormular } from "@/components/auftrag/auftrag-formular";
 import { AuftragLoeschen } from "@/components/auftrag/auftrag-loeschen";
 import { FreigabeBereich } from "@/components/freigabe/freigabe-bereich";
+import { Gruppe, KopfLink, Zeile, ZeilenSymbol } from "@/components/liste";
 import { PageHeader } from "@/components/page-header";
-import { centZuEingabe } from "@/lib/auftrag/geld";
+import { centZuEingabe, centZuEuro } from "@/lib/auftrag/geld";
 import { auftragNummer, nachbar, SPALTEN, statusName } from "@/lib/auftrag/status";
-import { satzZuText } from "@/lib/auftrag/steuer";
+import { preisRechnung, satzZuText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
 import { FREIGABE_STATUS, FREIGABE_TYP, ZEIT, abgelaufen, freigabeLink } from "@/lib/freigabe/freigabe";
 import { kundenVorschlaege } from "@/lib/kunde/kunde";
 
 export const metadata: Metadata = { title: "Auftrag" };
-
-const DATUM = { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" } as const;
 
 export default async function AuftragPage({ params, searchParams }: PageProps<"/auftraege/[id]">) {
   const id = Number((await params).id);
@@ -43,81 +41,126 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
   const weiter = nachbar(a.status, 1);
   const stufe = SPALTEN.findIndex((s) => s.status === a.status);
 
+  const bearbeiten = suche.bearbeiten === "1";
+  const vorlagen = a.dateien.length - fotoAnzahl;
+  const freigabe = a.freigaben[0];
+  const preis = a.preisCent !== null ? preisRechnung(a.preisCent, a.mwstSatz) : null;
+  const freigabeFarbe: Record<string, string> = { gruen: "text-ton-gruen", gold: "text-ton-gold", blau: "text-ton-blau" };
+  const fotoMoeglich = a.status === "PRODUKTION" || a.status === "VERSAND" || a.status === "ERLEDIGT";
+
   return (
     <>
-      <PageHeader
-        title={a.titel}
-        description={`${auftragNummer(a.id)} · ${a.kunde} · ${statusName(a.status)} · geändert ${a.updatedAt.toLocaleString("de-DE", DATUM)}`}
-      />
-      {weiter && (
-        // Der nächste Schritt als großer Knopf – ersetzt die Pfeile vom alten Board
-        <form action={statusSetzen} className="mb-4 max-w-2xl">
-          <input type="hidden" name="id" value={a.id} />
-          <input type="hidden" name="status" value={weiter} />
-          <div className="mb-3 flex gap-1" aria-label={`Stand: ${statusName(a.status)}`}>
+      <PageHeader title={a.titel} description={`${auftragNummer(a.id)} · ${a.kunde}`}>
+        <KopfLink href="/auftraege">
+          <span className="-ml-2 inline-flex items-center"><ChevronLeft className="size-6" strokeWidth={2.4} />Aufträge</span>
+        </KopfLink>
+        <span className="flex-1" />
+        <KopfLink href={bearbeiten ? `/auftraege/${a.id}` : `/auftraege/${a.id}?bearbeiten=1`}>{bearbeiten ? "Fertig" : "Bearbeiten"}</KopfLink>
+      </PageHeader>
+
+      <div className="max-w-2xl">
+        <div className="mb-5 px-1">
+          <div className="flex gap-1" aria-label={`Stand: ${statusName(a.status)}`}>
             {SPALTEN.map((s, i) => (
               <span key={s.status} className={i <= stufe ? "h-1 flex-1 rounded-full bg-primary" : "h-1 flex-1 rounded-full bg-muted"} />
             ))}
           </div>
-          <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-[17px] font-semibold">
-            Weiter zu „{statusName(weiter)}“
-          </Button>
-        </form>
-      )}
-      {a.kundeId && (
-        <Link
-          href={`/kunden/${a.kundeId}`}
-          className="mb-3 flex max-w-2xl items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-        >
-          <Users className="size-4 shrink-0 text-muted-foreground" />
-          <span className="text-muted-foreground">Kundenkarte:</span>
-          <span className="truncate underline underline-offset-2">{a.kunde}</span>
-        </Link>
-      )}
-      {(a.status === "PRODUKTION" || a.status === "VERSAND" || a.status === "ERLEDIGT") && (
-        // Am Handy liegt der Foto-Bereich weit unten – hier direkt die Kamera öffnen
-        <div className="mb-3 flex max-w-2xl items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm md:hidden">
-          <a href="#fotos" className="text-muted-foreground underline underline-offset-2">
-            {fotoAnzahl === 0 ? "Noch kein Foto vom fertigen Stück" : `${fotoAnzahl} ${fotoAnzahl === 1 ? "Foto" : "Fotos"} vom fertigen Stück`}
-          </a>
-          <DateiHochladen auftragId={a.id} art="FOTO" />
+          <p className="mt-1.5 text-[15px] text-muted-foreground">{a.status === "ABGESAGT" ? "Abgesagt" : statusName(a.status)}</p>
         </div>
-      )}
-      {a.mailMessageId && (
-        <Link
-          href={`/auftraege/${a.id}/mail`}
-          className="mb-4 flex max-w-2xl items-start gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"
-        >
-          <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 break-words">
-            <span className="text-muted-foreground">Verknüpfte Mail: </span>
-            <span className="underline underline-offset-2">{a.mailBetreff || "Mail öffnen"}</span>
-          </span>
-        </Link>
-      )}
-      <AuftragFormular
-        // neu aufbauen, wenn sich der Auftrag geändert hat (z. B. Status über den Knopf oben)
-        key={a.updatedAt.getTime()}
-        aktion={auftragSpeichern}
-        kunden={kunden}
-        knopf="Speichern"
-        werte={{
-          id: a.id,
-          titel: a.titel,
-          kunde: a.kunde,
-          kundeEmail: a.kundeEmail ?? "",
-          produkt: a.produkt ?? "",
-          menge: a.menge ? String(a.menge) : "",
-          gravur: a.gravur ?? "",
-          preis: centZuEingabe(a.preisCent),
-          steuer: satzZuText(a.mwstSatz),
-          deadline: a.deadline ? a.deadline.toISOString().slice(0, 10) : "",
-          status: a.status,
-          quelle: a.quelle,
-          material: centZuEingabe(a.materialCent),
-          notizen: a.notizen ?? "",
-        }}
-      />
+
+        {weiter && !bearbeiten && (
+          // Der nächste Schritt als großer Knopf
+          <form action={statusSetzen} className="mb-7">
+            <input type="hidden" name="id" value={a.id} />
+            <input type="hidden" name="status" value={weiter} />
+            <Button type="submit" size="lg" className="h-[50px] w-full rounded-xl text-[17px] font-semibold">
+              Weiter zu „{statusName(weiter)}“
+            </Button>
+          </form>
+        )}
+
+        {bearbeiten ? (
+          <AuftragFormular
+            // neu aufbauen, wenn sich der Auftrag geändert hat (z. B. Status über den Knopf oben)
+            key={a.updatedAt.getTime()}
+            aktion={auftragSpeichern}
+            kunden={kunden}
+            knopf="Speichern"
+            werte={{
+              id: a.id,
+              titel: a.titel,
+              kunde: a.kunde,
+              kundeEmail: a.kundeEmail ?? "",
+              produkt: a.produkt ?? "",
+              menge: a.menge ? String(a.menge) : "",
+              gravur: a.gravur ?? "",
+              preis: centZuEingabe(a.preisCent),
+              steuer: satzZuText(a.mwstSatz),
+              deadline: a.deadline ? a.deadline.toISOString().slice(0, 10) : "",
+              status: a.status,
+              quelle: a.quelle,
+              material: centZuEingabe(a.materialCent),
+              notizen: a.notizen ?? "",
+            }}
+          />
+        ) : (
+          <>
+            <Gruppe>
+              <Zeile titel="Kunde" wert={a.kunde} href={a.kundeId ? `/kunden/${a.kundeId}` : undefined} />
+              {(a.menge || a.produkt) && (
+                <Zeile titel="Menge" wert={[a.menge && `${a.menge.toLocaleString("de-DE")} ×`, a.produkt].filter(Boolean).join(" ")} />
+              )}
+              <Zeile
+                titel="Preis"
+                wert={preis ? `${centZuEuro(preis.brutto)}${a.mwstSatz !== null ? " brutto" : ""}` : "noch offen"}
+                href={a.preisCent === null ? "/preise/rechner" : undefined}
+              />
+              <Zeile
+                titel="Liefern bis"
+                wert={a.deadline ? a.deadline.toLocaleDateString("de-DE", { timeZone: "UTC", day: "numeric", month: "long" }) : "kein Termin"}
+              />
+              {a.quelle === "LASERGRAFICS" && <Zeile titel="Herkunft" wert="Lasergrafics" />}
+            </Gruppe>
+
+            {(a.gravur || a.notizen) && (
+              <Gruppe titel={a.gravur ? "Gravur" : "Notizen"}>
+                <li className="whitespace-pre-wrap px-4 py-3 text-[17px]">{a.gravur || a.notizen}</li>
+                {a.gravur && a.notizen && <li className="whitespace-pre-wrap border-t px-4 py-3 text-[15px] text-muted-foreground">{a.notizen}</li>}
+              </Gruppe>
+            )}
+
+            <Gruppe>
+              <Zeile
+                href="#freigabe"
+                titel="Gravurfreigabe"
+                links={<ZeilenSymbol icon={CheckCircle2} farbe="bg-[#34C759]" />}
+                wert={freigabe ? FREIGABE_STATUS[freigabe.status].name : "noch keine"}
+                wertKlasse={freigabe ? freigabeFarbe[FREIGABE_STATUS[freigabe.status].ton] : undefined}
+              />
+              <Zeile href="#angebote" titel="Angebote" links={<ZeilenSymbol icon={FileText} farbe="bg-[#5856D6]" />} wert={a.angebote.length || "keine"} />
+              <Zeile href="#dateien" titel="Gravurdateien" links={<ZeilenSymbol icon={PenLine} farbe="bg-[#007AFF]" />} wert={vorlagen || "keine"} />
+              <Zeile
+                href="#fotos"
+                titel="Fotos vom Stück"
+                links={<ZeilenSymbol icon={Camera} farbe="bg-[#FF9500]" />}
+                wert={fotoAnzahl || (fotoMoeglich ? "noch keins" : "–")}
+                wertKlasse={!fotoAnzahl && (a.status === "VERSAND" || a.status === "ERLEDIGT") ? "text-ton-gold" : undefined}
+              />
+              {a.mailMessageId && (
+                <Zeile href={`/auftraege/${a.id}/mail`} titel="Mail dazu" unter={a.mailBetreff || undefined} links={<ZeilenSymbol icon={Mail} farbe="bg-[#8E8E93]" />} />
+              )}
+            </Gruppe>
+
+            {fotoMoeglich && (
+              // Am Handy direkt die Kamera öffnen, ohne nach unten zu scrollen
+              <div className="mb-7 md:hidden">
+                <DateiHochladen auftragId={a.id} art="FOTO" />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
       <AngebotListe auftragId={a.id} angebote={a.angebote} />
       <AuftragDateien
         auftragId={a.id}
@@ -152,7 +195,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
         dateien={a.dateien.filter((d) => d.art === "VORLAGE" && FREIGABE_TYP.test(d.typ)).map((d) => ({ id: d.id, name: d.name }))}
         vorbelegung={{ produkt: a.produkt ?? "", menge: a.menge ? String(a.menge) : "", gravurtext: a.gravur ?? "" }}
       />
-      <AuftragLoeschen id={a.id} titel={a.titel} />
+      {bearbeiten && <AuftragLoeschen id={a.id} titel={a.titel} />}
     </>
   );
 }

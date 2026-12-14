@@ -55,7 +55,7 @@ export function FreigabeBereich({
 
   return (
     <section id="freigabe" className="mt-10 grid max-w-2xl scroll-mt-20 gap-3">
-      <h2 className="text-base font-semibold">Gravurfreigabe</h2>
+      <h2 className="text-[20px] font-bold tracking-tight">Gravurfreigabe</h2>
       <p className="-mt-1 text-xs text-muted-foreground">
         Der Kunde bekommt einen Link, sieht die Vorschau mit Wasserzeichen (ohne Preis) und gibt frei oder wünscht eine Änderung.
       </p>

@@ -128,7 +128,8 @@ export async function auftragSpeichern(_vorher: AuftragStand, form: FormData): P
   });
   await deadlinesNachziehen();
   revalidatePath("/auftraege");
-  redirect("/auftraege");
+  revalidatePath(`/auftraege/${id}`);
+  redirect(`/auftraege/${id}`);
 }
 
 /** Karte eine Spalte weiter oder zurück (Pfeile auf dem Board). */
