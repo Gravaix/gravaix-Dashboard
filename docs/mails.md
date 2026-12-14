@@ -106,10 +106,22 @@ Für jede neue Mail im Posteingang, alle 10 Minuten:
    Lieferanten: Die Rechnung von Makito landet bei den Rechnungen, nicht bei Makito.
 3. **Regel?** Übernommene Regeln (Adresse vor Domain vor Betreff) → ihr Ordner.
 4. **Newsletter?** Massenmails mit Abmelde-Link → **7 Werbung & Newsletter**.
-5. Sonst bleibt die Mail im Posteingang.
+5. **KI** (wenn eingerichtet, siehe `docs/ki-einrichten.md`): Claude liest den Rest.
+   - **Kundenanfragen** → **1 Kunden & Anfragen** (stehen auch unter „Anfragen (KI)“).
+   - Alles andere kommt in den passenden Ordner, **aber nur, wenn Claude sich sicher ist**:
+     Antworten von Kunden → 1, Versandmails → 3, Login- und Kontomails → 6, Werbung → 7 …
+     Claude kennt dafür die Ordner und die bekannten Absender aus deinen Mail-Regeln.
+   - Unsicher, privat, Finanzamt, Bank & Co. → **bleibt im Posteingang**.
+6. Sonst bleibt die Mail im Posteingang.
 
-Danach prüft die KI (wenn eingerichtet) neue Mails: Erkannte **Kundenanfragen**
-wandern nach **1 Kunden & Anfragen**.
+Im Protokoll unter „Zuletzt einsortiert“ steht dabei „Kundenanfrage (KI)“ oder
+„Einsortiert (KI)“. **Rückgängig** holt die Mail zurück – und Claude verschiebt Mails
+dieses Absenders danach nicht mehr in diesen Ordner. In der Mail selbst steht oben im
+Kasten, welcher Ordner passen würde (auch wenn Claude unsicher war).
+
+Kreislauf: Was die KI einsortiert, lernt der Worker nachts als **Regel-Vorschlag**
+(„Alle von @dhl.de → 3 Versand“). Übernimmst du ihn, sortiert ab dann die Regel –
+schneller und ohne KI-Kosten.
 
 Zur Sicherheit sucht „Belege für Lexware“ auch in **2 Lieferanten** (mit Makito)
 nach Rechnungen. Eine Rechnung, die doch dort liegt, geht also nicht verloren.
@@ -151,5 +163,6 @@ Beide Ansichten stehen über der Ordnerliste, am Handy unter der Ordner-Auswahl.
 | 6 Tools & Abos | Software, Abos, Konten |
 | 7 Werbung & Newsletter | Newsletter, Werbung, Messen, Kooperationen |
 
-Tipp: Unbekannte Absender sortiert keine Regel – die bleiben im Posteingang, bis du
-sie ansiehst (oder die KI sie als Anfrage erkennt). So geht keine Kundenanfrage unter.
+Tipp: Unbekannte Absender sortiert keine Regel – das übernimmt die KI, aber nur, wenn
+sie sich sicher ist. Kundenanfragen landen immer in **1 Kunden & Anfragen**, und eine
+Mail mit **Fähnchen** bleibt immer im Posteingang. So geht nichts unter.

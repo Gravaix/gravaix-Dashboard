@@ -1,22 +1,30 @@
-# KI einrichten: Claude für die Anfragen-Erkennung
+# KI einrichten: Claude für Anfragen und Mail-Sortierung
 
 Der Worker kann neue Mails von **Claude** (Anthropic) lesen lassen. Claude erkennt, ob es
 eine Kundenanfrage ist, und liest Produkt, Menge, Gravur und Deadline heraus. Im Cockpit
 stehen die Anfragen dann unter **Mails → Anfragen (KI)**. Von dort legst du mit einem Klick
 einen Auftrag an, der schon vorausgefüllt ist.
 
+Außerdem **sortiert** Claude den Posteingang: Für jede neue Mail wählt es den passenden
+Ordner (Kunden, Lieferanten, Versand, Rechnungen, Tools & Abos, Werbung …). Verschoben wird
+nur, wenn Claude sich sicher ist – sonst bleibt die Mail im Posteingang. Mehr dazu in
+`docs/mails.md` unter „In welcher Reihenfolge sortiert wird“.
+
 Was die KI **nicht** tut:
 - keine Mails senden (auch keine Entwürfe, der Worker hat gar keinen Sende-Zugang)
-- keine Mails löschen oder verschieben
+- keine Mails löschen (verschieben ja, jede Verschiebung lässt sich unter Mail-Regeln
+  zurücknehmen)
 - keine Aufträge selbst anlegen, das machst du
 
 Gespeichert wird im Cockpit nur das Ergebnis (z. B. „50 Kugelschreiber, bis 15.03.“),
 nicht der Mailtext.
 
 Welche Mails geprüft werden: neue Mails der letzten 3 Tage im **Posteingang** und in
-**„1 Kunden & Anfragen“**. Ausgelassen werden eigene Mails, Newsletter, Verteiler und
-automatische Mails (Abwesenheitsnotizen, „noreply“). Mails, die schon per Mail-Regel
-einsortiert wurden (z. B. Lieferanten), sind nicht mehr im Posteingang und kosten nichts.
+**„1 Kunden & Anfragen“**. Ausgelassen werden eigene Mails, Newsletter und Verteiler.
+Automatische Mails („noreply“, Systemmails) aus dem Posteingang prüft Claude nur, um sie
+einzusortieren – sie erscheinen nicht in der Anfragen-Liste. Mails, die schon per
+Mail-Regel einsortiert wurden (z. B. Lieferanten), sind nicht mehr im Posteingang und
+kosten nichts.
 
 ## 1. Anthropic-Konto anlegen (am Mac, im Browser)
 
@@ -118,7 +126,7 @@ grep -v '^KI_MODELL=' .env > .env.neu && echo 'KI_MODELL=claude-haiku-5-5' >> .e
 mv .env.neu .env && chmod 600 .env && docker compose up -d worker
 ```
 
-Zusätzliche Bremse: Der Worker prüft höchstens **100 Mails pro 24 Stunden**
+Zusätzliche Bremse: Der Worker prüft höchstens **200 Mails pro 24 Stunden**
 (`KI_MAX_PRO_TAG` in der `.env`).
 
 ## Ausschalten

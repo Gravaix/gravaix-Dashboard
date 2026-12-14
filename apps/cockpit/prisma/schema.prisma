@@ -595,6 +595,12 @@ model MailAnalyse {
   modell          String
   tokensEin       Int
   tokensAus       Int
+  /// KI-Sortierung: Ordner, den Claude vorgeschlagen hat (null = bleibt im Posteingang)
+  zielOrdner      String?
+  /// Claude war sich beim Ordner sicher
+  zielSicher      Boolean           @default(false)
+  /// Systemmail (noreply, automatisch) – nur zum Sortieren geprüft, nicht unter „Keine Anfrage“
+  automatisch     Boolean           @default(false)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 

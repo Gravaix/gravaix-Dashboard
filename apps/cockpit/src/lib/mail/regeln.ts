@@ -13,7 +13,8 @@ import { absenderNachOrdner, ausPosteingangVerschieben, hauptOrdner, posteingang
 //   1. Rechnung (PDF + „Rechnung/Invoice/Factura …“)  → „4 Rechnungen …“, egal von wem (auch Makito)
 //   2. übernommene Regeln (Adresse vor Domain vor Betreff) → deren Ordner
 //   3. Newsletter/Werbung (Abmelde-Link, Verteiler)    → „7 Werbung …“
-//   Alles andere bleibt im Posteingang. Kundenanfragen erkennt die KI (siehe lib/ki/anfragen.ts).
+//   Danach sortiert die KI (wenn eingerichtet) den Rest: Kundenanfragen → „1 …“, andere Mails
+//   nur, wenn sie sich beim Ordner sicher ist (siehe lib/ki/anfragen.ts).
 
 /** Aus so vielen Monaten wird gelernt. */
 const LERNEN_MONATE = 12;

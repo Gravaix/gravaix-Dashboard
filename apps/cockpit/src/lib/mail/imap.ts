@@ -844,12 +844,15 @@ export type PruefMail = {
   text: string;
   markiert: boolean;
   anhaenge: string[];
+  /** Systemmail (noreply, Auto-Submitted) – nur zum Einsortieren, keine Anfrage */
+  automatisch: boolean;
 };
 
 /**
  * Mails seit `seit` aus Posteingang und „1 Kunden & Anfragen“ (ohne Unterordner), die noch
- * nicht geprüft wurden. Ausgelassen werden eigene Mails, Newsletter/Verteiler und
- * automatische Mails (Abwesenheitsnotizen, Systemmails). Nur lesend; höchstens `max` Mails.
+ * nicht geprüft wurden. Ausgelassen werden eigene Mails und Newsletter/Verteiler (die sortieren
+ * die Regeln). Automatische Mails (Systemmails, noreply) nur aus dem Posteingang und mit
+ * `automatisch: true` – sie werden nur einsortiert. Nur lesend; höchstens `max` Mails.
  */
 export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: number): Promise<PruefMail[]> {
   const eigene = (process.env.MAIL_USER ?? "").toLowerCase();
@@ -857,7 +860,7 @@ export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: num
     const ordner = (await c.list())
       .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
       .filter((o) => o.specialUse === "\\Inbox" || /^1\s/.test(o.name));
-    const kandidaten: { pfad: string; uid: number; datum: number; markiert: boolean }[] = [];
+    const kandidaten: { pfad: string; uid: number; datum: number; markiert: boolean; automatisch: boolean }[] = [];
     for (const o of ordner) {
       const lock = await c.getMailboxLock(o.path, { readOnly: true });
       try {
@@ -869,9 +872,11 @@ export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: num
           const von = m.envelope?.from?.[0]?.address?.toLowerCase() ?? "";
           if (!id || bekannt.has(id) || !von || von === eigene) continue;
           const kopf = m.headers?.toString("utf8").toLowerCase() ?? "";
-          if (istNewsletter(kopf) || istAutomatisch(kopf, von)) continue;
+          if (istNewsletter(kopf)) continue;
+          const automatisch = istAutomatisch(kopf, von);
+          if (automatisch && o.specialUse !== "\\Inbox") continue;
           const datum = m.envelope?.date ?? m.internalDate;
-          kandidaten.push({ pfad: o.path, uid: m.uid, datum: datum ? new Date(datum).getTime() : 0, markiert: m.flags?.has("\\Flagged") ?? false });
+          kandidaten.push({ pfad: o.path, uid: m.uid, datum: datum ? new Date(datum).getTime() : 0, markiert: m.flags?.has("\\Flagged") ?? false, automatisch });
         }
       } finally {
         lock.release();
@@ -899,6 +904,7 @@ export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: num
           datum: mail.date ?? null,
           text: mail.text ?? "",
           markiert: k.markiert,
+          automatisch: k.automatisch,
           anhaenge: mail.attachments.filter((a) => !(a.related && a.cid)).map((a) => a.filename || a.contentType),
         });
       } finally {

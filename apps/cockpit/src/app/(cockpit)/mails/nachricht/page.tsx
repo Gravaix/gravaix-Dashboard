@@ -129,9 +129,14 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
           <Sparkles className={`mt-0.5 size-4 shrink-0 ${ki.istAnfrage ? "text-ton-blau" : "text-muted-foreground"}`} />
           <div className="min-w-0 break-words">
             <p>
-              <span className="font-medium">{ki.istAnfrage ? "Kundenanfrage" : "Keine Kundenanfrage"}</span>
+              <span className="font-medium">{ki.istAnfrage ? "Kundenanfrage" : ki.automatisch ? "Systemmail" : "Keine Kundenanfrage"}</span>
               {ki.zusammenfassung ? ` – ${ki.zusammenfassung}` : ""}
             </p>
+            {!ki.istAnfrage && ki.zielOrdner && (
+              <p className="text-muted-foreground">
+                Passt nach „{ki.zielOrdner}“{ki.zielSicher ? "" : " (nicht sicher, darum nicht verschoben)"}
+              </p>
+            )}
             {kiAngaben.length > 0 && <p className="text-muted-foreground">{kiAngaben.join(" · ")}</p>}
           </div>
         </div>
