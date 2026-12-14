@@ -107,10 +107,29 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
 let beenden = false;
 const naechster: Record<string, number> = {};
 
+/**
+ * Wachhund: Hängt eine Aufgabe länger als das (z. B. tote Verbindung zum Postfach), blockiert
+ * sie sonst alle anderen. Dann beendet sich der Worker und Docker startet ihn sofort neu.
+ */
+const HAENGT_NACH_MS = 15 * 60_000;
+
+function wachhund(name: JobName) {
+  const t = setTimeout(async () => {
+    const meldung = `Hing länger als ${HAENGT_NACH_MS / 60_000} Minuten – Worker wurde neu gestartet`;
+    log(`${JOBS[name].name}: ${meldung}`);
+    await prisma.workerJob
+      .upsert({ where: { name }, create: { name, letzterLauf: new Date(), ok: false, meldung, dauerMs: HAENGT_NACH_MS }, update: { letzterLauf: new Date(), ok: false, meldung } })
+      .catch(() => {});
+    process.exit(1);
+  }, HAENGT_NACH_MS);
+  return () => clearTimeout(t);
+}
+
 async function runde() {
   for (const name of Object.keys(AUFGABEN) as JobName[]) {
     if (beenden || Date.now() < (naechster[name] ?? 0)) continue;
-    const r = await jobLaufen(name, AUFGABEN[name]);
+    const fertig = wachhund(name);
+    const r = await jobLaufen(name, AUFGABEN[name]).finally(fertig);
     log(`${JOBS[name].name}: ${r.ok ? "ok" : "FEHLER"} – ${r.meldung}`);
     naechster[name] = Date.now() + JOBS[name].alleMinuten * 60_000;
   }

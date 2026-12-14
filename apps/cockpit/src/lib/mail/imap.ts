@@ -883,8 +883,9 @@ export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: num
       }
     }
 
-    // Älteste zuerst, damit beim Nachholen nichts übersprungen wird
-    kandidaten.sort((a, b) => a.datum - b.datum);
+    // Mails von Menschen vor Systemmails (eine neue Anfrage wartet nie hinter einem Stapel
+    // Versandmails), innerhalb davon älteste zuerst, damit beim Nachholen nichts übersprungen wird
+    kandidaten.sort((a, b) => Number(a.automatisch) - Number(b.automatisch) || a.datum - b.datum);
     const ergebnis: PruefMail[] = [];
     for (const k of kandidaten.slice(0, max)) {
       const lock = await c.getMailboxLock(k.pfad, { readOnly: true });
