@@ -81,8 +81,11 @@ export async function tagesplan(): Promise<Punkt[]> {
     const wann = n < 0 ? "überfällig" : n === 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`;
     punkte.push({ text: `Plan-Termin ${wann}: ${t.titel}`, href: "/ziele/termine", dringend: n <= 1, kurz: "Plan-Termin" });
   }
-  if (anfragen && anfragen.anzahl > 0) {
-    punkte.push({ text: `${mehrzahl(anfragen.anzahl, "ungelesene Anfrage", "ungelesene Anfragen")} im Postfach`, href: "/mails", dringend: false, kurz: "Anfrage", anzahl: anfragen.anzahl });
+  // Ohne KI nur ein grober Hinweis auf ungelesene Mails; mit KI zählen allein die erkannten Anfragen (unten).
+  const kiJob = jobs.find((j) => j.name === "anfragen");
+  const kiLaeuft = !!kiJob?.meldung && !kiJob.meldung.startsWith("KI nicht eingerichtet");
+  if (!kiLaeuft && anfragen && anfragen.anzahl > 0) {
+    punkte.push({ text: `${mehrzahl(anfragen.anzahl, "ungelesene Mail", "ungelesene Mails")} im Posteingang`, href: "/mails", dringend: false, kurz: "Mail", anzahl: anfragen.anzahl });
   }
   if (erkannt.length > 0) {
     // Dringend, wenn ein Kunde etwas in den nächsten 7 Tagen braucht
@@ -160,6 +163,6 @@ export async function tagesplan(): Promise<Punkt[]> {
 export function kurzfassung(punkte: Punkt[]) {
   const zaehler = new Map<string, number>();
   for (const p of punkte) zaehler.set(p.kurz, (zaehler.get(p.kurz) ?? 0) + (p.anzahl ?? 1));
-  const mehr: Record<string, string> = { Deadline: "Deadlines", "Plan-Termin": "Plan-Termine", Anfrage: "Anfragen", "Neue Anfrage": "neue Anfragen", Angebot: "Angebote", Lager: "Lager", Beleg: "Belege", Worker: "Worker", "Mail-Regel": "Mail-Regeln", Freigabe: "Freigaben" };
-  return [...zaehler].map(([k, n]) => (k === "Lager" || k === "Worker" ? k : n === 1 ? `1 ${k === "Neue Anfrage" ? "neue Anfrage" : k}` : `${n} ${mehr[k]}`)).join(" · ");
+  const mehr: Record<string, string> = { Deadline: "Deadlines", "Plan-Termin": "Plan-Termine", Mail: "ungelesene Mails", "Neue Anfrage": "neue Anfragen", Angebot: "Angebote", Lager: "Lager", Beleg: "Belege", Worker: "Worker", "Mail-Regel": "Mail-Regeln", Freigabe: "Freigaben" };
+  return [...zaehler].map(([k, n]) => (k === "Lager" || k === "Worker" ? k : n === 1 ? `1 ${k === "Neue Anfrage" ? "neue Anfrage" : k === "Mail" ? "ungelesene Mail" : k}` : `${n} ${mehr[k]}`)).join(" · ");
 }

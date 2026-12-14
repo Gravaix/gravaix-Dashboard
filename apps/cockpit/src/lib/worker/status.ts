@@ -49,3 +49,12 @@ export async function jobStand() {
     };
   });
 }
+
+/**
+ * Läuft die KI-Anfragen-Erkennung? Das Cockpit selbst kennt den API-Schlüssel nicht (nur der Worker),
+ * deshalb zählt der letzte Lauf des Jobs „anfragen“.
+ */
+export async function kiAktiv() {
+  const job = await prisma.workerJob.findUnique({ where: { name: "anfragen" }, select: { meldung: true } });
+  return !!job?.meldung && !job.meldung.startsWith("KI nicht eingerichtet");
+}
