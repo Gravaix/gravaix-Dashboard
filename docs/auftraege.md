@@ -28,9 +28,12 @@ Ein Auftrag läuft durch **Anfrage → Angebot → Produktion → Versand → Er
 - **Galerie:** Mehr → „Galerie“ zeigt alle Fotos, neueste zuerst, mit Suche
   nach Produkt, Kunde oder Gravur. Die Kundenkarte zeigt die Fotos dieses Kunden.
 - **Weiterschieben:** Im Auftrag oben der große Knopf „Weiter zu …“ – der Balken
-  darüber zeigt, wie weit der Auftrag ist. Zurück geht es über das Feld „Status“.
-- **Bearbeiten:** Auf die Zeile tippen. Dort lassen sich alle Angaben und der
-  Status ändern.
+  darüber zeigt, wie weit der Auftrag ist. Zurück geht es über „Bearbeiten“ → Feld „Status“.
+- **Auftrag ansehen:** Auf die Zeile tippen. Oben Fortschritt und „Weiter zu …“,
+  darunter Kunde, Menge, Preis, Termin und Gravur, dann je eine Zeile für Freigabe,
+  Angebote, Gravurdateien und Fotos (antippen springt hin).
+- **Bearbeiten:** Oben rechts „Bearbeiten“ – dort lassen sich alle Angaben und der
+  Status ändern, und ganz unten ist „Löschen“. „Speichern“ bringt dich zurück zum Auftrag.
 - **Reihenfolge:** In jeder Gruppe steht oben, was zuerst fällig ist. Heute fällige
   und überfällige Deadlines sind rot.
 - **Umschalter oben:** „Offen“, „Diese Woche“ (fällig in den nächsten 7 Tagen oder

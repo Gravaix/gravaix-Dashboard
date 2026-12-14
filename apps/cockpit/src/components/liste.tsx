@@ -78,7 +78,7 @@ export function Zeile({
           {unter && <span className={cn("block truncate text-[15px] text-muted-foreground", unterKlasse)}>{unter}</span>}
         </span>
         {wert !== undefined && wert !== null && wert !== "" && (
-          <span className={cn("shrink-0 text-muted-foreground tabular-nums", wertKlasse)}>{wert}</span>
+          <span className={cn("max-w-[62%] shrink-0 truncate text-right text-muted-foreground tabular-nums", wertKlasse)}>{wert}</span>
         )}
         {pfeil && <ChevronRight className="size-4 shrink-0 text-muted-foreground/50" strokeWidth={2.6} aria-hidden />}
       </span>
@@ -141,7 +141,7 @@ export function PlusKnopf({ href, label }: { href: string; label: string }) {
 /** Textlink oben in der Kopfzeile, z. B. „Rechner“. */
 export function KopfLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="px-1 text-[17px] text-brand hover:opacity-80">
+    <Link href={href} className="inline-flex items-center px-1 text-[17px] text-brand hover:opacity-80">
       {children}
     </Link>
   );

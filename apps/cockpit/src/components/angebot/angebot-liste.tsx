@@ -13,7 +13,7 @@ export function AngebotListe({ auftragId, angebote }: { auftragId: number; angeb
   return (
     <section id="angebote" className="mt-10 grid max-w-2xl scroll-mt-20 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Angebote</h2>
+        <h2 className="text-[20px] font-bold tracking-tight">Angebote</h2>
         <Button variant="outline" nativeButton={false} render={<Link href={`/auftraege/${auftragId}/angebot/neu`} />}>
           <Plus /> Neues Angebot
         </Button>
@@ -21,7 +21,7 @@ export function AngebotListe({ auftragId, angebote }: { auftragId: number; angeb
       {angebote.length === 0 ? (
         <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Noch kein Angebot – „Neues Angebot“ übernimmt Kunde, Produkt und Preis aus dem Auftrag.</p>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
           {angebote.map((a) => (
             <li key={a.id} className="flex items-center gap-3 px-3 py-2.5">
               <Link href={`/angebote/${a.id}`} className="flex min-w-0 flex-1 items-center gap-3 hover:text-brand">

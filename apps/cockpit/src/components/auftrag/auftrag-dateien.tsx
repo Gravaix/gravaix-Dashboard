@@ -43,7 +43,7 @@ export function AuftragDateien({
     <div id="dateien" className="mt-10 grid max-w-2xl scroll-mt-20 gap-10">
       <section id="fotos" className="grid scroll-mt-20 gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Fotos vom fertigen Stück</h2>
+          <h2 className="text-[20px] font-bold tracking-tight">Fotos vom fertigen Stück</h2>
           <DateiHochladen auftragId={auftragId} art="FOTO" />
         </div>
         {beiFotos && meldung}
@@ -80,7 +80,7 @@ export function AuftragDateien({
 
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Gravurdateien & Vorlagen</h2>
+          <h2 className="text-[20px] font-bold tracking-tight">Gravurdateien & Vorlagen</h2>
           <DateiHochladen auftragId={auftragId} />
         </div>
         {!beiFotos && meldung}
