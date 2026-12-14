@@ -13,6 +13,8 @@ import { neueAnfragen } from "@/lib/mail/imap";
 import { tagesplan, type Punkt } from "@/lib/tagesplan";
 import { requireUser } from "@/lib/session";
 import { MONATE, stichtag, umsatzJahr } from "@/lib/ziele/umsatz";
+import { dienstName, STATUS_TEXT, tagText } from "@/lib/sendung/anzeige";
+import { offenePakete } from "@/lib/sendung/liste";
 
 // „Heute“: oben drei Zahlen, darunter nur das, was zu tun ist – dringend zuerst.
 // Jeder Teil lädt für sich: fällt das Postfach oder der Kalender aus, bleibt der Rest sichtbar.
@@ -140,6 +142,32 @@ async function Termine() {
   );
 }
 
+/** Pakete, die zu dir unterwegs sind – nächste Ankunft zuerst. */
+async function Pakete() {
+  const pakete = await offenePakete("EINGEHEND");
+  if (pakete.length === 0) return null;
+  const jetzt = heute();
+  const morgen = tagPlus(jetzt, 1);
+  const wann = (p: (typeof pakete)[number]) => {
+    if (p.status !== "ANGEKUENDIGT" && p.status !== "UNTERWEGS") return { text: STATUS_TEXT[p.status].name, klasse: STATUS_TEXT[p.status].klasse };
+    const t = p.ankunft?.toISOString().slice(0, 10);
+    if (!t) return { text: "unterwegs", klasse: undefined };
+    if (t === jetzt) return { text: "heute", klasse: "text-ton-gruen font-medium" };
+    if (t === morgen) return { text: "morgen", klasse: undefined };
+    if (t < jetzt) return { text: "überfällig", klasse: "text-ton-gold" };
+    return { text: tagText(p.ankunft!, true), klasse: undefined };
+  };
+  return (
+    <Gruppe titel="Pakete an dich">
+      {pakete.slice(0, 4).map((p) => {
+        const w = wann(p);
+        return <Zeile key={p.id} href={`/pakete/${p.id}`} titel={p.titel} unter={dienstName(p.dienst)} wert={w.text} wertKlasse={w.klasse} />;
+      })}
+      {pakete.length > 4 && <Zeile href="/pakete" titel={<span className="text-brand">Alle {pakete.length} Pakete</span>} pfeil={false} />}
+    </Gruppe>
+  );
+}
+
 function LaedtGruppe({ titel }: { titel: string }) {
   return (
     <Gruppe titel={titel}>
@@ -192,6 +220,9 @@ export default async function UebersichtPage() {
         <div>
           <Suspense fallback={<LaedtGruppe titel="Termine" />}>
             <Termine />
+          </Suspense>
+          <Suspense fallback={<LaedtGruppe titel="Pakete an dich" />}>
+            <Pakete />
           </Suspense>
         </div>
       </div>

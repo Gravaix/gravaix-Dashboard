@@ -134,6 +134,7 @@ model Auftrag {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   dateien      AuftragDatei[]
+  sendungen    Sendung[]
   freigaben    Freigabe[]
   angebote     Angebot[]
 
@@ -600,4 +601,83 @@ model MailAnalyse {
   @@index([status])
   @@index([createdAt])
   @@map("mail_analyse")
+}
+
+/// Paketdienst einer Sendung
+enum Paketdienst {
+  DHL
+  DPD
+  GLS
+  HERMES
+  UPS
+  FEDEX
+  AMAZON
+  SONSTIGE
+}
+
+/// Kommt das Paket zu Gravaix oder geht es an einen Kunden?
+enum SendungRichtung {
+  EINGEHEND
+  AUSGEHEND
+}
+
+/// Stand einer Sendung, wie er aus den Mails hervorgeht (nicht live beim Paketdienst abgefragt)
+enum SendungStatus {
+  ANGEKUENDIGT
+  UNTERWEGS
+  HEUTE
+  ABHOLBEREIT
+  PROBLEM
+  ZUGESTELLT
+}
+
+/// Ein Paket mit Sendungsnummer – vom Worker aus Mails erkannt oder von Hand eingetragen.
+model Sendung {
+  id           Int             @id @default(autoincrement())
+  dienst       Paketdienst
+  nummer       String
+  richtung     SendungRichtung @default(EINGEHEND)
+  /// Wer schickt bzw. was ist drin, z. B. „Makito“ oder „Kugelschreiber an Frings Gruppe“
+  titel        String
+  status       SendungStatus   @default(ANGEKUENDIGT)
+  /// Voraussichtlicher Ankunftstag (bei „zugestellt“: Tag der Zustellung), nur Datum
+  ankunft      DateTime?       @db.Date
+  /// Ende eines Zeitfensters („zwischen 16. und 18.12.“)
+  ankunftBis   DateTime?       @db.Date
+  /// Tracking-Link aus der Mail (sonst wird er aus Dienst und Nummer gebaut)
+  link         String?
+  /// Letzte erkannte Meldung, z. B. „Ihr Paket kommt heute“
+  meldung      String?
+  meldungAm    DateTime?
+  /// Von Hand geändert: dann überschreibt der Worker Richtung und Titel nicht mehr
+  vonHand      Boolean         @default(false)
+  /// Ausgeblendet (z. B. erledigt oder falsch erkannt) – wird nicht wieder eingeblendet
+  ausgeblendet Boolean         @default(false)
+  auftragId    Int?
+  auftrag      Auftrag?        @relation(fields: [auftragId], references: [id], onDelete: SetNull)
+  mails        SendungMail[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([dienst, nummer])
+  @@index([ausgeblendet, status, ankunft])
+  @@map("sendung")
+}
+
+/// Vom Worker geprüfte Mail (auch ohne Sendungsnummer, damit sie nicht erneut geprüft wird)
+model SendungMail {
+  id        Int      @id @default(autoincrement())
+  /// Message-ID der Mail (oder Ersatzkennung)
+  mailId    String
+  sendungId Int?
+  sendung   Sendung? @relation(fields: [sendungId], references: [id], onDelete: Cascade)
+  ordner    String
+  uid       Int
+  betreff   String
+  datum     DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([mailId, sendungId])
+  @@index([mailId])
+  @@map("sendung_mail")
 }

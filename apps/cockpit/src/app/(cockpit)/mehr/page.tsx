@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Mehr" };
 
 export default async function MehrPage() {
   const user = await requireUser();
-  const arbeit = mehrLinks.slice(0, 5);
-  const betrieb = mehrLinks.slice(5);
+  const arbeit = mehrLinks.slice(0, 6);
+  const betrieb = mehrLinks.slice(6);
   return (
     <>
       <h1 className="mb-5 px-1 pt-9 text-[34px] font-bold leading-tight tracking-tight">Mehr</h1>

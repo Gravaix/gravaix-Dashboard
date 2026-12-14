@@ -11,6 +11,7 @@ export const JOBS = {
   sortieren: { name: "Posteingang sortieren", alleMinuten: 10 },
   anfragen: { name: "Anfragen erkennen (KI)", alleMinuten: 10 },
   lernen: { name: "Mail-Regeln lernen", alleMinuten: 1440 },
+  pakete: { name: "Pakete aus Mails", alleMinuten: 10 },
 } as const;
 
 export type JobName = keyof typeof JOBS;

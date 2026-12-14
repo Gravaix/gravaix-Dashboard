@@ -80,6 +80,7 @@ Mails werden weiterhin nie ohne Celianos Klick versendet.
 - [ ] Fotos vom fertigen Stück (Kamera am Handy, automatisch verkleinert, ohne Standortdaten), Galerie mit Suche, Fotos auf der Kundenkarte
 - [ ] Gravurfreigabe per Link (Vorschau mit Wasserzeichen, ohne Preis, Versionen, Hinweise in der Übersicht – Anleitung: `docs/freigabe.md`)
 - [ ] Lager: Rohmaterial, Verpackung, Ersatz- und Verschleißteile mit Mindestbestand, Schnellbuchung −1/+1, Verlauf, Archiv und Nachbestell-Karte auf der Übersicht
+- [ ] Pakete: Worker liest alle 10 Min. die Versand-Mails, erkennt Sendungsnummern (DHL, DPD, GLS, Hermes, UPS, FedEx, Amazon) und den Liefertag, Seite „Pakete“ (kommt an / verschickt / angekommen), Hinweise in „Heute“, Paket am Auftrag (Anleitung: `docs/pakete.md`)
 - ~~Laserparameter-Datenbank~~ – entfällt, die Parameter liegen in xTool Studio
 - [ ] Tagesbriefing jeden Morgen im Cockpit
 - [ ] Marketing: Besucherzahlen der Webseite, Content-Plan, Budget gegen Plan
