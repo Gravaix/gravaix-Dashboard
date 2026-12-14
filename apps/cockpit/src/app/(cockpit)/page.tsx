@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Gruppe, LeereZeile, PlusKnopf, Zeile } from "@/components/liste";
 import { PageHeader } from "@/components/page-header";
 import { DienstMarke } from "@/components/sendung/dienst-marke";
+import { Initialen } from "@/components/ton";
 import { terminLink } from "@/components/kalender/ansichten";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
 import { ABGESCHLOSSEN } from "@/lib/auftrag/status";
@@ -69,8 +70,43 @@ function PunktZeile({ p }: { p: Punkt }) {
   return <Zeile href={p.href} titel={titel} unter={unter} punkt={p.dringend ? "bg-destructive" : undefined} />;
 }
 
+const KURZ = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "numeric", timeZone: "UTC" });
+
+/** Von der KI erkannte Anfragen ohne Auftrag – ganz oben, mit Deadline. Antippen öffnet die Mail. */
+async function Anfragen() {
+  const [liste, anzahl] = await Promise.all([
+    prisma.mailAnalyse.findMany({ where: { status: "NEU" }, orderBy: [{ deadline: { sort: "asc", nulls: "last" } }, { datum: "desc" }], take: 4 }),
+    prisma.mailAnalyse.count({ where: { status: "NEU" } }),
+  ]);
+  if (anzahl === 0) return null;
+  const jetzt = heute();
+  const bald = tagPlus(jetzt, 7);
+  return (
+    <Gruppe titel="Neue Anfragen">
+      {liste.map((a) => {
+        const name = a.firma || a.kunde || a.absenderName || a.absender;
+        const was = a.produkt ? `${a.menge ? `${a.menge}× ` : ""}${a.produkt}` : null;
+        const deadline = a.deadline?.toISOString().slice(0, 10);
+        return (
+          <Zeile
+            key={a.id}
+            href={`/mails/finden?${new URLSearchParams({ id: a.messageId, ordner: a.ordner, uid: String(a.uid) })}`}
+            links={<Initialen name={name} className="size-10" />}
+            titel={name}
+            unter={was || a.zusammenfassung || a.betreff}
+            wert={deadline ? `bis ${KURZ.format(a.deadline!)}` : undefined}
+            wertKlasse={deadline && deadline <= bald ? "text-destructive font-medium" : undefined}
+          />
+        );
+      })}
+      <Zeile href="/mails/anfragen" titel={<span className="text-brand">{anzahl > 4 ? `Alle ${anzahl} Anfragen` : "Zu den Anfragen"}</span>} pfeil={false} />
+    </Gruppe>
+  );
+}
+
 async function Aufgaben() {
-  const punkte = await tagesplan();
+  // Erkannte Anfragen stehen oben als eigene Liste
+  const punkte = (await tagesplan()).filter((p) => p.href !== "/mails/anfragen");
   const dringend = punkte.filter((p) => p.dringend);
   const rest = punkte.filter((p) => !p.dringend);
   if (punkte.length === 0) {
@@ -223,6 +259,9 @@ export default async function UebersichtPage() {
 
       <div className="md:grid md:grid-cols-2 md:gap-6">
         <div>
+          <Suspense fallback={null}>
+            <Anfragen />
+          </Suspense>
           <Suspense fallback={<LaedtGruppe titel="Zu tun" />}>
             <Aufgaben />
           </Suspense>
