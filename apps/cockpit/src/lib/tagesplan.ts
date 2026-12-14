@@ -133,6 +133,22 @@ export async function tagesplan(): Promise<Punkt[]> {
   if (vorschlaege > 0) {
     punkte.push({ text: `${mehrzahl(vorschlaege, "Vorschlag", "Vorschläge")} zum Sortieren deiner Mails prüfen`, href: "/mails/regeln", dringend: false, kurz: "Mail-Regel", anzahl: vorschlaege });
   }
+  // Pakete: abholen, Probleme, und an Kunden zugestellt, während der Auftrag noch auf „Versand“ steht
+  const pakete = await prisma.sendung.findMany({
+    where: {
+      ausgeblendet: false,
+      meldungAm: { gte: new Date(Date.now() - 14 * 86_400_000) },
+      OR: [{ status: { in: ["ABHOLBEREIT", "PROBLEM"] } }, { status: "ZUGESTELLT", auftrag: { status: "VERSAND" } }],
+    },
+    select: { id: true, titel: true, status: true, auftrag: { select: { id: true, titel: true, kunde: true } } },
+    take: 10,
+  });
+  for (const p of pakete) {
+    if (p.status === "ABHOLBEREIT") punkte.push({ text: `Paket abholen: ${p.titel}`, href: `/pakete/${p.id}`, dringend: true, kurz: "Paket" });
+    else if (p.status === "PROBLEM") punkte.push({ text: `Problem mit Paket: ${p.titel}`, href: `/pakete/${p.id}`, dringend: true, kurz: "Paket" });
+    else if (p.auftrag)
+      punkte.push({ text: `Paket zugestellt – Auftrag erledigt?: ${p.auftrag.titel} (${p.auftrag.kunde})`, href: `/auftraege/${p.auftrag.id}`, dringend: false, kurz: "Paket" });
+  }
   for (const j of jobs.filter((j) => j.letzterLauf && (j.veraltet || j.ok === false))) {
     punkte.push({ text: `Worker: „${j.titel}“ ${j.ok === false ? "mit Fehler" : "läuft nicht mehr"}`, href: "/belege", dringend: true, kurz: "Worker" });
   }

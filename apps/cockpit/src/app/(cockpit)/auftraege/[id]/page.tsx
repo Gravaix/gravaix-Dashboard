@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Camera, CheckCircle2, ChevronLeft, FileText, Mail, PenLine } from "lucide-react";
+import { Camera, CheckCircle2, ChevronLeft, FileText, Mail, PackageCheck, PenLine } from "lucide-react";
+import { dienstName, STATUS_TEXT, tagText } from "@/lib/sendung/anzeige";
 import { auftragSpeichern, statusSetzen } from "@/app/(cockpit)/auftraege/actions";
 import { Button } from "@/components/ui/button";
 import { AngebotListe } from "@/components/angebot/angebot-liste";
@@ -32,6 +33,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
       angebote: { select: { id: true, nummer: true, datum: true, gueltigBis: true, mwstSatz: true, positionen: true, status: true }, orderBy: { id: "desc" } },
       dateien: { select: { id: true, name: true, typ: true, groesse: true, art: true }, orderBy: { createdAt: "asc" } },
       freigaben: { orderBy: { version: "desc" } },
+      sendungen: { where: { ausgeblendet: false }, orderBy: { createdAt: "desc" }, select: { id: true, dienst: true, nummer: true, status: true, ankunft: true } },
     },
   });
   if (!a) notFound();
@@ -146,6 +148,20 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
                 wert={fotoAnzahl || (fotoMoeglich ? "noch keins" : "–")}
                 wertKlasse={!fotoAnzahl && (a.status === "VERSAND" || a.status === "ERLEDIGT") ? "text-ton-gold" : undefined}
               />
+              {a.sendungen.map((p) => (
+                <Zeile
+                  key={p.id}
+                  href={`/pakete/${p.id}`}
+                  titel="Paket"
+                  unter={`${dienstName(p.dienst)} ${p.nummer}`}
+                  links={<ZeilenSymbol icon={PackageCheck} farbe="bg-[#A2845E]" />}
+                  wert={p.status === "ZUGESTELLT" && p.ankunft ? `zugestellt ${tagText(p.ankunft, true)}` : STATUS_TEXT[p.status].name}
+                  wertKlasse={STATUS_TEXT[p.status].klasse}
+                />
+              ))}
+              {a.sendungen.length === 0 && (a.status === "VERSAND" || a.status === "ERLEDIGT") && (
+                <Zeile href={`/pakete/neu?auftrag=${a.id}`} titel="Sendungsnummer eintragen" links={<ZeilenSymbol icon={PackageCheck} farbe="bg-[#A2845E]" />} />
+              )}
               {a.mailMessageId && (
                 <Zeile href={`/auftraege/${a.id}/mail`} titel="Mail dazu" unter={a.mailBetreff || undefined} links={<ZeilenSymbol icon={Mail} farbe="bg-[#8E8E93]" />} />
               )}

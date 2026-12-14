@@ -926,3 +926,96 @@ export async function ordnerUmbenennen(alt: string, neu: string) {
     await c.mailboxSubscribe(neu).catch(() => {});
   });
 }
+
+// ---------------------------------------------------------------------------
+// Pakete (läuft im Worker)
+
+export type VersandMail = {
+  mailId: string;
+  ordner: string;
+  uid: number;
+  /** Aus „Gesendet“: Celiano hat die Nummer selbst verschickt → Paket an einen Kunden */
+  gesendet: boolean;
+  absender: string;
+  absenderName: string;
+  empfaenger: string[];
+  betreff: string;
+  datum: Date;
+  text: string;
+  html: string;
+};
+
+/** Betreff oder Absender, die nach Versand aussehen (für Posteingang und „2 Lieferanten“). */
+const VERSAND_HINWEIS =
+  /(versand|versandt|verschickt|sendung|paket|lieferung|zustellung|tracking|unterwegs|liefertermin|abholbereit|zugestellt|shipped|shipment|delivery|parcel|dhl|dpd|gls|hermes|ups|fedex|amazon)/i;
+
+/**
+ * Mails seit `seit`, die Sendungsnummern enthalten können und noch nicht geprüft wurden:
+ * alles aus „3 Versand & Tracking“ (samt Unterordnern), aus Posteingang und „2 Lieferanten“
+ * nur Mails mit passendem Betreff/Absender, aus „Gesendet“ alle eigenen Mails.
+ * Nur lesend; höchstens `max` Mails pro Lauf (älteste zuerst).
+ */
+export async function versandMailsSuchen(seit: Date, bekannt: Set<string>, max = 60): Promise<VersandMail[]> {
+  return mitPostfach(async (c) => {
+    const ordner = (await c.list())
+      .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
+      .map((o) => {
+        const haupt = o.path.split(o.delimiter || "/")[0];
+        return {
+          pfad: o.path,
+          gesendet: o.specialUse === "\\Sent",
+          alle: /^3\s/.test(haupt),
+          gefiltert: o.specialUse === "\\Inbox" || /^2\s/.test(haupt),
+        };
+      })
+      .filter((o) => o.gesendet || o.alle || o.gefiltert);
+
+    const kandidaten: { pfad: string; uid: number; mailId: string; gesendet: boolean; datum: number }[] = [];
+    for (const o of ordner) {
+      const lock = await c.getMailboxLock(o.pfad, { readOnly: true });
+      try {
+        const uids = (await c.search({ since: seit }, { uid: true })) || [];
+        if (!uids.length) continue;
+        const validity = c.mailbox ? String(c.mailbox.uidValidity) : "0";
+        for await (const m of c.fetch(uids.join(","), { uid: true, envelope: true, internalDate: true }, { uid: true })) {
+          const mailId = m.envelope?.messageId || `${o.pfad}#${validity}#${m.uid}`;
+          if (bekannt.has(mailId)) continue;
+          const von = `${m.envelope?.from?.[0]?.name ?? ""} ${m.envelope?.from?.[0]?.address ?? ""}`;
+          if (o.gefiltert && !VERSAND_HINWEIS.test(`${m.envelope?.subject ?? ""} ${von}`)) continue;
+          const datum = m.envelope?.date ?? m.internalDate;
+          kandidaten.push({ pfad: o.pfad, uid: m.uid, mailId, gesendet: o.gesendet, datum: datum ? new Date(datum).getTime() : 0 });
+        }
+      } finally {
+        lock.release();
+      }
+    }
+
+    kandidaten.sort((a, b) => a.datum - b.datum);
+    const ergebnis: VersandMail[] = [];
+    for (const k of kandidaten.slice(0, max)) {
+      const lock = await c.getMailboxLock(k.pfad, { readOnly: true });
+      try {
+        const m = await c.fetchOne(String(k.uid), { uid: true, source: true }, { uid: true });
+        if (!m || !m.source) continue;
+        const mail = await simpleParser(m.source);
+        const von = mail.from?.value[0];
+        ergebnis.push({
+          mailId: k.mailId,
+          ordner: k.pfad,
+          uid: k.uid,
+          gesendet: k.gesendet,
+          absender: von?.address?.toLowerCase() ?? "",
+          absenderName: von?.name || von?.address || "",
+          empfaenger: zuAdressen(mail.to).map((a) => (a.adresse ?? "").toLowerCase()).filter(Boolean),
+          betreff: (mail.subject || "(kein Betreff)").slice(0, 300),
+          datum: mail.date ?? new Date(k.datum || Date.now()),
+          text: (mail.text ?? "").slice(0, 30_000),
+          html: typeof mail.html === "string" ? mail.html.slice(0, 200_000) : "",
+        });
+      } finally {
+        lock.release();
+      }
+    }
+    return ergebnis;
+  });
+}

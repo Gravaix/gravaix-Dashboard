@@ -5,7 +5,8 @@
 // Feste Regeln gelten hier genauso: Mails werden nie gelöscht und nie versendet. Verschoben
 // wird nur nach festen Regeln: Rechnungen, übernommene Mail-Regeln, Newsletter und von der KI
 // erkannte Kundenanfragen – jede Verschiebung steht im Protokoll und lässt sich zurücknehmen.
-// Aufträge legt Celiano selbst an.
+// Aufträge legt Celiano selbst an. Pakete werden nur aus Mails gelesen, bei den Paketdiensten
+// wird nichts abgefragt.
 //
 // Starten (im Container):  npm run worker
 // Einmal alles laufen lassen und beenden (zum Testen):  npm run worker -- --einmal
@@ -15,6 +16,7 @@ import { deadlinesAbgleichen } from "@/lib/kalender/deadlines";
 import { MailNichtEingerichtet } from "@/lib/mail/imap";
 import { posteingangSortieren, regelnLernen } from "@/lib/mail/regeln";
 import { anfragenErkennen } from "@/lib/ki/anfragen";
+import { paketeAbholen, paketeMeldung } from "@/lib/sendung/abholen";
 import { KiNichtEingerichtet, kiEingerichtet, kiFehlertext } from "@/lib/ki/claude";
 import { KalenderNichtEingerichtet } from "@/lib/kalender/caldav";
 import { tagesplanEintragen } from "@/lib/tagesplan-kalender";
@@ -70,6 +72,14 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
     try {
       const r = await regelnLernen();
       return `${r.mails} Mails ausgewertet, ${r.neu} neue Vorschläge`;
+    } catch (fehler) {
+      if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
+      throw fehler;
+    }
+  },
+  async pakete() {
+    try {
+      return paketeMeldung(await paketeAbholen());
     } catch (fehler) {
       if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
       throw fehler;

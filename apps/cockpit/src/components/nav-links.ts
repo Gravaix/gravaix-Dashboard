@@ -8,6 +8,7 @@ import {
   Mail,
   MoreHorizontal,
   Package,
+  PackageCheck,
   Receipt,
   Settings,
   Tags,
@@ -26,12 +27,13 @@ export const tabs = [
 
 /** Alles Weitere – am Handy unter „Mehr“, am Mac in der Seitenleiste. farbe = Kästchen in der Liste. */
 export const mehrLinks = [
+  { href: "/pakete", label: "Pakete", icon: PackageCheck, farbe: "bg-[#A2845E]" },
   { href: "/kalender", label: "Kalender", icon: CalendarDays, farbe: "bg-[#FF3B30]" },
   { href: "/preise/rechner", label: "Preisrechner", icon: Calculator, farbe: "bg-[#FF9500]" },
   { href: "/preise", label: "Preisliste", icon: Tags, farbe: "bg-[#FF9500]" },
   { href: "/angebote", label: "Angebote", icon: FileText, farbe: "bg-[#007AFF]" },
   { href: "/galerie", label: "Galerie", icon: Images, farbe: "bg-[#AF52DE]" },
-  { href: "/lager", label: "Lager", icon: Package, farbe: "bg-[#A2845E]" },
+  { href: "/lager", label: "Lager", icon: Package, farbe: "bg-[#8E8E93]" },
   { href: "/belege", label: "Belege", icon: Receipt, farbe: "bg-[#34C759]" },
   { href: "/ziele", label: "Ziele & Umsatz", icon: Target, farbe: "bg-[#5856D6]" },
 ] as const;
