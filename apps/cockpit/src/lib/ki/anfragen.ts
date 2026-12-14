@@ -25,6 +25,8 @@ function maxProTag() {
   const n = Number(process.env.KI_MAX_PRO_TAG);
   return Number.isInteger(n) && n >= 0 ? n : 200;
 }
+/** Systemmails pro Tag höchstens so viel wie dieser Anteil von KI_MAX_PRO_TAG. */
+const ANTEIL_SYSTEM = 0.6;
 /** Längere Mails werden gekürzt (Zitate älterer Mails fliegen vorher raus). */
 const MAX_ZEICHEN = 8000;
 /** Systemmails brauchen weniger Text, um sie einzusortieren. */
@@ -210,16 +212,22 @@ async function zurueckgenommen() {
 export async function anfragenErkennen() {
   const seit = new Date(Date.now() - ANFRAGEN_TAGE * 86_400_000);
   const tag = new Date(Date.now() - 86_400_000);
-  const [geprueft, verknuepft, letzte24h] = await Promise.all([
+  const [geprueft, verknuepft, letzte24h, system24h] = await Promise.all([
     prisma.mailAnalyse.findMany({ where: { createdAt: { gte: new Date(seit.getTime() - 86_400_000) } }, select: { messageId: true } }),
     prisma.auftrag.findMany({ where: { mailMessageId: { not: null } }, select: { mailMessageId: true } }),
     prisma.mailAnalyse.count({ where: { createdAt: { gte: tag } } }),
+    prisma.mailAnalyse.count({ where: { createdAt: { gte: tag }, automatisch: true } }),
   ]);
-  const frei = Math.min(MAX_PRO_LAUF, maxProTag() - letzte24h);
-  if (frei <= 0) return { geprueft: 0, anfragen: 0, verschoben: 0, gebremst: true };
+  // Getrennte Töpfe: Mails von Menschen bis KI_MAX_PRO_TAG, Systemmails (Versand, Rechnungen,
+  // Konten …) nur bis zu einem Teil davon. So scheitert eine Kundenanfrage nie daran, dass
+  // vorher viele Systemmails einsortiert wurden.
+  const freiMensch = Math.max(0, maxProTag() - (letzte24h - system24h));
+  const freiSystem = Math.max(0, Math.floor(maxProTag() * ANTEIL_SYSTEM) - system24h);
+  const frei = Math.min(MAX_PRO_LAUF, freiMensch + freiSystem);
+  if (freiMensch <= 0) return { geprueft: 0, anfragen: 0, verschoben: 0, gebremst: true };
 
   const bekannt = new Set([...geprueft.map((g) => g.messageId), ...verknuepft.map((a) => a.mailMessageId!)]);
-  const mails = await mailsZumPruefen(seit, bekannt, frei);
+  const mails = await mailsZumPruefen(seit, bekannt, frei, Math.min(freiSystem, MAX_PRO_LAUF), freiMensch);
   if (!mails.length) return { geprueft: 0, anfragen: 0, verschoben: 0, gebremst: false };
 
   const [ordner, haupt, gesperrt, nichtWieder] = await Promise.all([kiOrdner(), hauptOrdner(), gesperrteMails(), zurueckgenommen()]);

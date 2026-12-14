@@ -854,7 +854,7 @@ export type PruefMail = {
  * die Regeln). Automatische Mails (Systemmails, noreply) nur aus dem Posteingang und mit
  * `automatisch: true` – sie werden nur einsortiert. Nur lesend; höchstens `max` Mails.
  */
-export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: number): Promise<PruefMail[]> {
+export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: number, maxAutomatisch = max, maxMensch = max): Promise<PruefMail[]> {
   const eigene = (process.env.MAIL_USER ?? "").toLowerCase();
   return mitPostfach(async (c) => {
     const ordner = (await c.list())
@@ -886,8 +886,11 @@ export async function mailsZumPruefen(seit: Date, bekannt: Set<string>, max: num
     // Mails von Menschen vor Systemmails (eine neue Anfrage wartet nie hinter einem Stapel
     // Versandmails), innerhalb davon älteste zuerst, damit beim Nachholen nichts übersprungen wird
     kandidaten.sort((a, b) => Number(a.automatisch) - Number(b.automatisch) || a.datum - b.datum);
+    let system = 0;
+    let mensch = 0;
+    const auswahl = kandidaten.filter((k) => (k.automatisch ? system++ < maxAutomatisch : mensch++ < maxMensch)).slice(0, max);
     const ergebnis: PruefMail[] = [];
-    for (const k of kandidaten.slice(0, max)) {
+    for (const k of auswahl) {
       const lock = await c.getMailboxLock(k.pfad, { readOnly: true });
       try {
         const m = await c.fetchOne(String(k.uid), { uid: true, source: true }, { uid: true });
