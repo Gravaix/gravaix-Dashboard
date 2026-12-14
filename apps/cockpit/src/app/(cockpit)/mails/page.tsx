@@ -139,7 +139,7 @@ export default async function MailsPage({ searchParams }: PageProps<"/mails">) {
               {suche ? "Keine passenden Mails in diesem Ordner." : "Keine Mails in diesem Ordner."}
             </p>
           ) : (
-            <ul className="divide-y overflow-hidden rounded-xl border">
+            <ul className="divide-y overflow-hidden rounded-xl bg-card">
               {mails.map((m) => (
                 <MailZeile key={m.uid} m={m} href={nachrichtLink(pfad, m.uid, extra)} gesendet={aktuell?.spezial === "\\Sent"} />
               ))}
@@ -243,7 +243,7 @@ async function AnsichtSeite({ ansicht, gesendet }: { ansicht: (typeof ANSICHTEN)
           {liste.length === 0 ? (
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{ansicht.leer}</p>
           ) : (
-            <ul className="divide-y overflow-hidden rounded-xl border">
+            <ul className="divide-y overflow-hidden rounded-xl bg-card">
               {liste.map((m) => (
                 <MailZeile key={`${m.pfad}#${m.uid}`} m={m} href={nachrichtLink(m.pfad, m.uid)} ordnerName={name(m.pfad)} />
               ))}

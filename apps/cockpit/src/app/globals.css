@@ -2,13 +2,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Stil „dunkel & edel“: das Cockpit ist immer dunkel, Gold als Akzent. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Stil wie eine iPhone-App: tagsüber hell, abends dunkel – folgt der Einstellung
+   von iPhone/Mac. Gravaix-Gold nur als Akzent (Knöpfe, aktiver Punkt). */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", var(--font-geist), sans-serif;
   --font-mono: var(--font-geist-mono);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
@@ -58,46 +59,92 @@
 }
 
 :root {
-  color-scheme: dark;
-  --background: #0f0e0d;
-  --foreground: #f3efe9;
-  --card: #181614;
-  --card-foreground: #f3efe9;
-  --popover: #1f1c19;
-  --popover-foreground: #f3efe9;
+  color-scheme: light dark;
+  /* hell (Tag) */
+  --background: #f2f2f7;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
   --primary: #e0b25c;
-  --primary-foreground: #1a1611;
-  --secondary: #24201d;
-  --secondary-foreground: #f3efe9;
-  --muted: #221f1c;
-  --muted-foreground: #a0968b;
-  --accent: #2a2622;
-  --accent-foreground: #f3efe9;
-  --destructive: #f2785a;
-  --border: #2a2622;
-  --input: #3a342e;
-  --ring: #e0b25c;
-  --chart-1: #e0b25c;
-  --chart-2: #7cb2ff;
-  --chart-3: #6fd08c;
-  --chart-4: #b99bff;
-  --chart-5: #f2785a;
+  --primary-foreground: #1c1300;
+  --secondary: #e9e9ee;
+  --secondary-foreground: #000000;
+  --muted: #e9e9ee;
+  --muted-foreground: #6c6c70;
+  --accent: #e5e5ea;
+  --accent-foreground: #000000;
+  --destructive: #d70015;
+  --border: #dcdce1;
+  --input: #d1d1d6;
+  --ring: #b8862f;
+  --chart-1: #c9952f;
+  --chart-2: #007aff;
+  --chart-3: #34c759;
+  --chart-4: #af52de;
+  --chart-5: #ff3b30;
   --radius: 0.75rem;
-  --brand: #e0b25c;
-  --brand-foreground: #1a1611;
-  --ton-rot: #f2785a;
-  --ton-gold: #e0b25c;
-  --ton-blau: #7cb2ff;
-  --ton-gruen: #6fd08c;
-  --ton-lila: #b99bff;
-  --sidebar: #0f0e0d;
-  --sidebar-foreground: #f3efe9;
-  --sidebar-primary: #e0b25c;
-  --sidebar-primary-foreground: #1a1611;
-  --sidebar-accent: #1f1c19;
-  --sidebar-accent-foreground: #f3efe9;
-  --sidebar-border: #1f1c19;
-  --sidebar-ring: #e0b25c;
+  /* Gold als Schrift muss auf Weiß lesbar sein, daher dunkler */
+  --brand: #8a5d0b;
+  --brand-foreground: #ffffff;
+  --ton-rot: #d70015;
+  --ton-gold: #8a5d0b;
+  --ton-blau: #0062cc;
+  --ton-gruen: #248a3d;
+  --ton-lila: #8944ab;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #8a5d0b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9e9ee;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #dcdce1;
+  --sidebar-ring: #b8862f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* dunkel (abends) */
+    --background: #000000;
+    --foreground: #ffffff;
+    --card: #1c1c1e;
+    --card-foreground: #ffffff;
+    --popover: #2c2c2e;
+    --popover-foreground: #ffffff;
+    --primary: #e0b25c;
+    --primary-foreground: #1c1300;
+    --secondary: #2c2c2e;
+    --secondary-foreground: #ffffff;
+    --muted: #2c2c2e;
+    --muted-foreground: #98989f;
+    --accent: #3a3a3c;
+    --accent-foreground: #ffffff;
+    --destructive: #ff6961;
+    --border: #38383a;
+    --input: #48484a;
+    --ring: #e0b25c;
+    --chart-1: #e0b25c;
+    --chart-2: #64a8ff;
+    --chart-3: #6fd08c;
+    --chart-4: #c98bf0;
+    --chart-5: #ff6961;
+    --brand: #e0b25c;
+    --brand-foreground: #1c1300;
+    --ton-rot: #ff6961;
+    --ton-gold: #e0b25c;
+    --ton-blau: #64a8ff;
+    --ton-gruen: #6fd08c;
+    --ton-lila: #c98bf0;
+    --sidebar: #1c1c1e;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #e0b25c;
+    --sidebar-primary-foreground: #1c1300;
+    --sidebar-accent: #2c2c2e;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #38383a;
+    --sidebar-ring: #e0b25c;
+  }
 }
 
 @layer base {
@@ -109,5 +156,6 @@
   }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
   }
 }

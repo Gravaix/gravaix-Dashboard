@@ -102,7 +102,7 @@ export function Rechner({
               id="rohling"
               value={rohling}
               onChange={(e) => setRohling(e.target.value ? Number(e.target.value) : "")}
-              className="h-10 w-full min-w-0 rounded-lg border bg-background px-3 text-sm"
+              className="h-10 w-full min-w-0 rounded-lg border bg-card px-3 text-sm"
             >
               <option value="">Kein Rohling (Kunde bringt Ware)</option>
               {posten
@@ -174,7 +174,7 @@ export function Rechner({
         </dl>
 
         <div className="grid gap-1.5">
-          <select value={steuer} onChange={(e) => setSteuer(e.target.value)} aria-label="MwSt." className="h-9 rounded-lg border bg-background px-3 text-sm">
+          <select value={steuer} onChange={(e) => setSteuer(e.target.value)} aria-label="MwSt." className="h-9 rounded-lg border bg-card px-3 text-sm">
             {STEUER_OPTIONEN.map((o) => (
               <option key={o.wert} value={o.wert}>
                 {o.name}

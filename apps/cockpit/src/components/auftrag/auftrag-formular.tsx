@@ -166,7 +166,7 @@ export function AuftragFormular({
               setSteuer(e.target.value);
               setSteuerVonHand(true);
             }}
-            className="h-10 rounded-lg border bg-background px-3 text-sm"
+            className="h-10 rounded-lg border bg-card px-3 text-sm"
           >
             {STEUER_OPTIONEN.map((o) => (
               <option key={o.wert} value={o.wert}>
@@ -207,7 +207,7 @@ export function AuftragFormular({
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="status">Status</Label>
-          <select id="status" name="status" defaultValue={werte.status} className="h-10 rounded-lg border bg-background px-3 text-sm">
+          <select id="status" name="status" defaultValue={werte.status} className="h-10 rounded-lg border bg-card px-3 text-sm">
             {STATUS_AUSWAHL.map((s) => (
               <option key={s.status} value={s.status}>
                 {s.name}
@@ -219,7 +219,7 @@ export function AuftragFormular({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor="quelle">Quelle</Label>
-          <select id="quelle" name="quelle" defaultValue={werte.quelle} className="h-10 rounded-lg border bg-background px-3 text-sm">
+          <select id="quelle" name="quelle" defaultValue={werte.quelle} className="h-10 rounded-lg border bg-card px-3 text-sm">
             {QUELLEN.map((q) => (
               <option key={q.wert} value={q.wert}>
                 {q.name}

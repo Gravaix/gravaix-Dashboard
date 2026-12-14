@@ -12,7 +12,7 @@ export function OrdnerAuswahl({ ordner, aktiv }: { ordner: Ordner[]; aktiv: stri
       aria-label="Ordner"
       value={aktiv}
       onChange={(e) => router.push(mailLink(e.target.value))}
-      className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
+      className="h-10 w-full rounded-lg border bg-card px-3 text-sm"
     >
       {ordner.map((o) => (
         <option key={o.pfad} value={o.pfad}>

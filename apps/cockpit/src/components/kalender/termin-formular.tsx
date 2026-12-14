@@ -84,7 +84,7 @@ export function TerminFormular({
 
       <div className="grid gap-1.5">
         <Label htmlFor="kalender">Kalender</Label>
-        <select id="kalender" name="kalender" defaultValue={werte.kalender} className="h-10 rounded-lg border bg-background px-3 text-sm">
+        <select id="kalender" name="kalender" defaultValue={werte.kalender} className="h-10 rounded-lg border bg-card px-3 text-sm">
           {KALENDER.map((k) => (
             <option key={k.slug} value={k.slug}>
               {k.name}

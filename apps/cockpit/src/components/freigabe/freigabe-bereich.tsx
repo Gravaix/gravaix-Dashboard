@@ -24,7 +24,7 @@ export type FreigabeZeile = {
   entscheidung: "FREIGEGEBEN" | "AENDERUNG" | null;
 };
 
-const FELD = "rounded-lg border bg-background px-3 py-2 text-sm";
+const FELD = "rounded-lg border bg-card px-3 py-2 text-sm";
 
 export function FreigabeBereich({
   auftragId,

@@ -185,7 +185,7 @@ export async function neueAnfragen(max = 5) {
       try {
         const uids = ((await c.search({ seen: false }, { uid: true })) || []).sort((a, b) => b - a);
         anzahl += uids.length;
-        if (uids.length) {
+        if (uids.length && max > 0) {
           for await (const m of c.fetch(uids.slice(0, max).join(","), KOPF_FELDER, { uid: true })) mails.push({ ...zuKopf(m), pfad: o.path });
         }
       } finally {

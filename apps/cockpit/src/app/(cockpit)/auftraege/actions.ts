@@ -143,6 +143,8 @@ export async function statusSetzen(form: FormData) {
   await prisma.auftrag.update({ where: { id }, data: { status, erledigtAm: erledigtAm(vorher, status) } });
   await deadlinesNachziehen();
   revalidatePath("/auftraege");
+  revalidatePath(`/auftraege/${id}`);
+  revalidatePath("/");
 }
 
 /** Zeitpunkt merken, wann ein Auftrag erledigt wurde (für „zuletzt erledigt“). */

@@ -30,7 +30,7 @@ export function VerschiebenLeiste({ ordner, pfad, uid }: { ordner: Ordner[]; pfa
           required
           defaultValue=""
           aria-label="Zielordner"
-          className="h-8 max-w-56 rounded-lg border bg-background px-2 text-sm"
+          className="h-8 max-w-56 rounded-lg border bg-card px-2 text-sm"
         >
           <option value="" disabled>
             Verschieben nach …

@@ -30,7 +30,7 @@ export function PreisFormular({ werte }: { werte: PreisWerte }) {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="art">Art</Label>
-          <select id="art" name="art" defaultValue={werte.art} className="h-10 rounded-lg border bg-background px-3 text-sm">
+          <select id="art" name="art" defaultValue={werte.art} className="h-10 rounded-lg border bg-card px-3 text-sm">
             {PREIS_ARTEN.map((a) => (
               <option key={a.art} value={a.art}>
                 {a.name}

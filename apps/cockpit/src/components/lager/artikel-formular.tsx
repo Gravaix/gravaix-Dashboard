@@ -41,7 +41,7 @@ export function ArtikelFormular({ aktion, werte }: { aktion: (vorher: LagerStand
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={feld}>
           Kategorie
-          <select name="kategorie" defaultValue={werte.kategorie} className="h-10 rounded-lg border bg-background px-3 text-sm font-normal">
+          <select name="kategorie" defaultValue={werte.kategorie} className="h-10 rounded-lg border bg-card px-3 text-sm font-normal">
             {KATEGORIEN.map((k) => (
               <option key={k.wert} value={k.wert}>
                 {k.name}
@@ -79,7 +79,7 @@ export function ArtikelFormular({ aktion, werte }: { aktion: (vorher: LagerStand
       </div>
       <label className={feld}>
         Notiz
-        <textarea name="notiz" defaultValue={werte.notiz} maxLength={1000} rows={2} className="rounded-lg border bg-background px-3 py-2 text-sm font-normal" />
+        <textarea name="notiz" defaultValue={werte.notiz} maxLength={1000} rows={2} className="rounded-lg border bg-card px-3 py-2 text-sm font-normal" />
       </label>
 
       {stand.fehler && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{stand.fehler}</p>}
