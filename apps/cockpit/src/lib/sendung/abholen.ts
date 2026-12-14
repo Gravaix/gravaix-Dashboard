@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { versandMailsSuchen, type VersandMail } from "@/lib/mail/imap";
+import { altePaketeAbschliessen } from "@/lib/sendung/liste";
 import {
   absenderAusText,
   DIENST_NAME,
@@ -151,6 +152,8 @@ export async function paketeAbholen() {
       await mailMerken(kopf, vorher.id);
     }
   }
+  // Lange nichts mehr gehört: als angekommen ablegen, damit „Kommt an“ aktuell bleibt
+  aktualisiert += await altePaketeAbschliessen();
   return { geprueft: mails.length, neu, aktualisiert };
 }
 

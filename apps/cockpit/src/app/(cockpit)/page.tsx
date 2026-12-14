@@ -16,7 +16,7 @@ import { tagesplan, type Punkt } from "@/lib/tagesplan";
 import { requireUser } from "@/lib/session";
 import { MONATE, stichtag, umsatzJahr } from "@/lib/ziele/umsatz";
 import { dienstName, STATUS_TEXT, tagText } from "@/lib/sendung/anzeige";
-import { offenePakete } from "@/lib/sendung/liste";
+import { offenePakete, vermutlichDa } from "@/lib/sendung/liste";
 
 // „Heute“: oben drei Zahlen, darunter nur das, was zu tun ist – dringend zuerst.
 // Jeder Teil lädt für sich: fällt das Postfach oder der Kalender aus, bleibt der Rest sichtbar.
@@ -157,6 +157,7 @@ async function Pakete() {
   const morgen = tagPlus(jetzt, 1);
   const wann = (p: (typeof pakete)[number]) => {
     if (p.status !== "ANGEKUENDIGT" && p.status !== "UNTERWEGS") return { text: STATUS_TEXT[p.status].name, klasse: STATUS_TEXT[p.status].klasse };
+    if (vermutlichDa(p)) return { text: "schon da?", klasse: "text-ton-gold" };
     const t = p.ankunft?.toISOString().slice(0, 10);
     if (!t) return { text: `seit ${tagText(p.createdAt, true)}`, klasse: undefined };
     if (t === jetzt) return { text: "heute", klasse: "text-ton-gruen font-medium" };
