@@ -3,6 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { paketeJetzt } from "@/app/(cockpit)/pakete/actions";
 import { Gruppe, LeereZeile, PlusKnopf, Umschalter, Zeile } from "@/components/liste";
 import { PageHeader } from "@/components/page-header";
+import { DienstMarke } from "@/components/sendung/dienst-marke";
 import { dienstName, STATUS_TEXT, tagText } from "@/lib/sendung/anzeige";
 import { angekommenePakete, nachTagen, offenePakete, type PaketMitAuftrag } from "@/lib/sendung/liste";
 import { jobStand } from "@/lib/worker/status";
@@ -15,13 +16,15 @@ type Ansicht = (typeof ANSICHTEN)[number];
 function PaketZeile({ p, mitTag }: { p: PaketMitAuftrag; mitTag?: boolean }) {
   const st = STATUS_TEXT[p.status];
   const unter = [dienstName(p.dienst), p.auftrag ? p.auftrag.titel : p.meldung].filter(Boolean).join(" · ");
+  const ohneTermin = !p.ankunft && (p.status === "ANGEKUENDIGT" || p.status === "UNTERWEGS");
   const bis = p.ankunftBis ? `–${tagText(p.ankunftBis, true)}` : "";
   return (
     <Zeile
       href={`/pakete/${p.id}`}
       titel={p.titel}
       unter={unter}
-      wert={mitTag && p.ankunft ? `${tagText(p.ankunft, true)}${bis}` : st.name}
+      links={<DienstMarke dienst={p.dienst} />}
+      wert={mitTag && p.ankunft ? `${tagText(p.ankunft, true)}${bis}` : ohneTermin ? `seit ${tagText(p.createdAt, true)}` : st.name}
       wertKlasse={mitTag ? undefined : st.klasse}
     />
   );
@@ -94,7 +97,7 @@ export default async function PaketePage({ searchParams }: PageProps<"/pakete">)
       <p className="px-4 text-[13px] text-muted-foreground">
         Der Worker liest alle 10 Minuten die Versand-Mails (Posteingang, „2 Lieferanten“, „3 Versand & Tracking“, Gesendet) der letzten 30 Tage.
         {job?.letzterLauf && ` Zuletzt: ${job.letzterLauf.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" })}${job.ok === false ? " – mit Fehler" : ""}.`}
-        {" "}Der Stand kommt aus den Mails, nicht live vom Paketdienst – „Beim Paketdienst ansehen“ zeigt den aktuellen.
+        {" "}Der Stand kommt aus den Mails, nicht live vom Paketdienst – „Live beim Paketdienst ansehen“ im Paket zeigt den aktuellen.
       </p>
     </>
   );

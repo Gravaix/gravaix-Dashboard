@@ -13,6 +13,7 @@ import { AuftragLoeschen } from "@/components/auftrag/auftrag-loeschen";
 import { FreigabeBereich } from "@/components/freigabe/freigabe-bereich";
 import { Gruppe, KopfLink, Zeile, ZeilenSymbol } from "@/components/liste";
 import { PageHeader } from "@/components/page-header";
+import { DienstMarke } from "@/components/sendung/dienst-marke";
 import { centZuEingabe, centZuEuro } from "@/lib/auftrag/geld";
 import { auftragNummer, nachbar, SPALTEN, statusName } from "@/lib/auftrag/status";
 import { preisRechnung, satzZuText } from "@/lib/auftrag/steuer";
@@ -154,7 +155,7 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
                   href={`/pakete/${p.id}`}
                   titel="Paket"
                   unter={`${dienstName(p.dienst)} ${p.nummer}`}
-                  links={<ZeilenSymbol icon={PackageCheck} farbe="bg-[#A2845E]" />}
+                  links={<DienstMarke dienst={p.dienst} />}
                   wert={p.status === "ZUGESTELLT" && p.ankunft ? `zugestellt ${tagText(p.ankunft, true)}` : STATUS_TEXT[p.status].name}
                   wertKlasse={STATUS_TEXT[p.status].klasse}
                 />
