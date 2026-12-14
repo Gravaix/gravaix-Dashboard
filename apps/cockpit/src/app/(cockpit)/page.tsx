@@ -10,6 +10,7 @@ import { kalenderInfo } from "@/lib/kalender/liste";
 import { termineLaden } from "@/lib/kalender/termine";
 import { berlinZuDate, heute, tagName, tagPlus, zeitVon } from "@/lib/kalender/zeit";
 import { neueAnfragen } from "@/lib/mail/imap";
+import { kiAktiv } from "@/lib/worker/status";
 import { tagesplan, type Punkt } from "@/lib/tagesplan";
 import { requireUser } from "@/lib/session";
 import { MONATE, stichtag, umsatzJahr } from "@/lib/ziele/umsatz";
@@ -37,12 +38,17 @@ async function AuftraegeKachel() {
 }
 
 async function AnfragenKachel() {
+  // Mit KI: von der KI erkannte Anfragen ohne Auftrag. Ohne KI: nur ungelesene Mails.
+  if (await kiAktiv()) {
+    const anzahl = await prisma.mailAnalyse.count({ where: { status: "NEU" } });
+    return <Kachel href="/mails/anfragen" zahl={anzahl} text={anzahl === 1 ? "neue Anfrage" : "neue Anfragen"} />;
+  }
   const anzahl = await neueAnfragen(0).then(
     (d) => d.anzahl,
     () => null,
   );
   if (anzahl === null) return <Kachel href="/mails" zahl="–" text="Postfach nicht erreichbar" />;
-  return <Kachel href="/mails" zahl={anzahl} text={anzahl === 1 ? "neue Anfrage" : "neue Anfragen"} />;
+  return <Kachel href="/mails" zahl={anzahl} text={anzahl === 1 ? "ungelesene Mail" : "ungelesene Mails"} />;
 }
 
 async function UmsatzKachel() {
