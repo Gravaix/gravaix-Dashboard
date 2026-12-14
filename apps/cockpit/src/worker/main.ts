@@ -18,6 +18,7 @@ import { MailNichtEingerichtet } from "@/lib/mail/imap";
 import { posteingangSortieren, regelnLernen } from "@/lib/mail/regeln";
 import { anfragenErkennen } from "@/lib/ki/anfragen";
 import { paketeAbholen, paketeMeldung } from "@/lib/sendung/abholen";
+import { hinweiseSenden } from "@/lib/push/hinweise";
 import { KiNichtEingerichtet, kiEingerichtet, kiFehlertext } from "@/lib/ki/claude";
 import { KalenderNichtEingerichtet } from "@/lib/kalender/caldav";
 import { tagesplanEintragen } from "@/lib/tagesplan-kalender";
@@ -85,6 +86,13 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
       if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
       throw fehler;
     }
+  },
+  async hinweise() {
+    const r = await hinweiseSenden();
+    if (!r.eingerichtet) return "Push nicht eingerichtet (VAPID-Schlüssel fehlen) – übersprungen";
+    if (!r.geraete) return "Noch kein Gerät eingeschaltet (Einstellungen → Mitteilungen)";
+    if (r.ruhe) return `Nachtruhe (22–7 Uhr) – ${r.geraete === 1 ? "1 Gerät" : `${r.geraete} Geräte`}`;
+    return `${r.gesendet === 1 ? "1 Hinweis" : `${r.gesendet} Hinweise`} an ${r.geraete === 1 ? "1 Gerät" : `${r.geraete} Geräte`} geschickt`;
   },
   async tagesplan() {
     try {

@@ -15,7 +15,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Gravaix Cockpit", template: "%s · Gravaix Cockpit" },
   robots: { index: false, follow: false },
-  appleWebApp: { title: "Cockpit", statusBarStyle: "default" },
+  appleWebApp: { title: "Cockpit", statusBarStyle: "default", capable: true },
+  icons: { apple: "/icon-app/180" },
 };
 
 export const viewport: Viewport = {
