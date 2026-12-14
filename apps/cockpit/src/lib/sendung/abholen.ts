@@ -6,6 +6,9 @@ import {
   DIENST_NAME,
   ankunftFinden,
   berlinTag,
+  ereignisSatz,
+  namenSaeubern,
+  parteienFinden,
   sendungenFinden,
   STATUS_STUFE,
   statusFinden,
@@ -39,9 +42,23 @@ async function auftragFuer(empfaenger: string[]) {
   return a;
 }
 
+/** Aktueller Erkennungs-Stand. Erhöhen, wenn neue Felder aus alten Mails nachgelesen werden sollen. */
+const STAND = 2;
+
+type Kopf = { mailId: string; ordner: string; uid: number; betreff: string; datum: Date; status?: Status | null; satz?: string | null };
+
+/** Mail im Verlauf festhalten – bei erneutem Lesen die vorhandene Zeile aktualisieren. */
+async function mailMerken(kopf: Kopf, sendungId: number | null) {
+  const daten = { ...kopf, stand: STAND };
+  const r = await prisma.sendungMail.updateMany({ where: { mailId: kopf.mailId, sendungId }, data: daten });
+  if (r.count === 0) await prisma.sendungMail.create({ data: { ...daten, sendungId } });
+}
+
 export async function paketeAbholen() {
   const seit = new Date(Date.now() - PAKETE_TAGE * 86_400_000);
-  const bekannt = new Set((await prisma.sendungMail.findMany({ where: { createdAt: { gte: new Date(seit.getTime() - 86_400_000) } }, select: { mailId: true } })).map((m) => m.mailId));
+  const bekannt = new Set(
+    (await prisma.sendungMail.findMany({ where: { createdAt: { gte: new Date(seit.getTime() - 86_400_000) }, stand: { gte: STAND } }, select: { mailId: true } })).map((m) => m.mailId),
+  );
   // Ältere geprüfte Mails brauchen wir nicht – sie liegen außerhalb des Suchzeitraums.
   const mails = await versandMailsSuchen(seit, bekannt);
 
@@ -49,13 +66,16 @@ export async function paketeAbholen() {
   let aktualisiert = 0;
   for (const m of mails) {
     const funde = sendungenFinden(m.text, m.html, `${m.absenderName} ${m.absender} ${m.betreff}`);
-    const kopf = { mailId: m.mailId, ordner: m.ordner, uid: m.uid, betreff: m.betreff, datum: m.datum };
+    const kopf: Kopf = { mailId: m.mailId, ordner: m.ordner, uid: m.uid, betreff: m.betreff, datum: m.datum };
     if (!funde.length) {
-      await prisma.sendungMail.create({ data: kopf });
+      await mailMerken(kopf, null);
       continue;
     }
 
     const status: Status = m.gesendet ? "UNTERWEGS" : statusFinden(m.betreff, m.text);
+    kopf.status = status;
+    kopf.satz = m.gesendet ? "Von dir verschickt" : ereignisSatz(m.betreff, m.text, status);
+    const parteien: ReturnType<typeof parteienFinden> = m.gesendet ? {} : parteienFinden(m.text);
     const termin = m.gesendet ? null : ankunftFinden(`${m.betreff}\n${m.text}`, m.datum);
     const auftrag = m.gesendet ? await auftragFuer(m.empfaenger) : null;
     const titel = m.gesendet
@@ -63,8 +83,9 @@ export async function paketeAbholen() {
         ? `${auftrag.titel} an ${auftrag.kunde}`
         : `An ${m.empfaenger[0] ?? "Kunde"}`
       : vonPaketdienst(m.absender)
-        ? (absenderAusText(m.text) ?? null)
+        ? (parteien.absender?.name ?? absenderAusText(m.text) ?? null)
         : m.absenderName;
+    const sauber = titel && !m.gesendet ? namenSaeubern(titel) : titel;
 
     for (const f of funde) {
       const vorher = await prisma.sendung.findUnique({ where: { dienst_nummer: { dienst: f.dienst, nummer: f.nummer } } });
@@ -75,17 +96,21 @@ export async function paketeAbholen() {
             dienst: f.dienst,
             nummer: f.nummer,
             richtung: m.gesendet ? "AUSGEHEND" : "EINGEHEND",
-            titel: (titel || `${DIENST_NAME[f.dienst]}-Paket`).slice(0, 120),
+            titel: (sauber || `${DIENST_NAME[f.dienst]}-Paket`).slice(0, 120),
             status,
             ankunft: ankunft ? tagAlsDatum(ankunft) : null,
             ankunftBis: termin?.bis && status !== "ZUGESTELLT" ? tagAlsDatum(termin.bis) : null,
             link: f.link ?? null,
-            meldung: meldungAus(m),
+            meldung: kopf.satz ?? meldungAus(m),
             meldungAm: m.datum,
             auftragId: auftrag?.id ?? null,
+            absender: parteien.absender?.name ?? null,
+            absenderAdresse: parteien.absender?.adresse ?? null,
+            empfaenger: parteien.empfaenger?.name ?? null,
+            empfaengerAdresse: parteien.empfaenger?.adresse ?? null,
           },
         });
-        await prisma.sendungMail.create({ data: { ...kopf, sendungId: s.id } });
+        await mailMerken(kopf, s.id);
         neu++;
         continue;
       }
@@ -101,11 +126,20 @@ export async function paketeAbholen() {
           daten.ankunft = tagAlsDatum(ankunft);
           daten.ankunftBis = termin?.bis && status !== "ZUGESTELLT" ? tagAlsDatum(termin.bis) : null;
         }
-        daten.meldung = meldungAus(m);
+        daten.meldung = kopf.satz ?? meldungAus(m);
         daten.meldungAm = m.datum;
       }
       if (!vorher.link && f.link) daten.link = f.link;
-      if (!vorher.vonHand && titel && vorher.titel === `${DIENST_NAME[vorher.dienst]}-Paket`) daten.titel = titel.slice(0, 120);
+      if (!vorher.vonHand && sauber && vorher.titel === `${DIENST_NAME[vorher.dienst]}-Paket`) daten.titel = sauber.slice(0, 120);
+      else if (!vorher.vonHand && vorher.richtung === "EINGEHEND" && namenSaeubern(vorher.titel) !== vorher.titel) daten.titel = namenSaeubern(vorher.titel);
+      if (!vorher.absender && parteien.absender) {
+        daten.absender = parteien.absender.name;
+        daten.absenderAdresse = parteien.absender.adresse ?? null;
+      }
+      if (!vorher.empfaenger && parteien.empfaenger) {
+        daten.empfaenger = parteien.empfaenger.name;
+        daten.empfaengerAdresse = parteien.empfaenger.adresse ?? null;
+      }
       if (m.gesendet && !vorher.vonHand) {
         daten.richtung = "AUSGEHEND";
         if (auftrag && !vorher.auftragId) daten.auftragId = auftrag.id;
@@ -114,7 +148,7 @@ export async function paketeAbholen() {
         await prisma.sendung.update({ where: { id: vorher.id }, data: daten });
         aktualisiert++;
       }
-      await prisma.sendungMail.createMany({ data: [{ ...kopf, sendungId: vorher.id }], skipDuplicates: true });
+      await mailMerken(kopf, vorher.id);
     }
   }
   return { geprueft: mails.length, neu, aktualisiert };

@@ -1,5 +1,5 @@
 // Prüft die Erkennung von Sendungen in Mails: npx tsx scripts/sendung-test.ts
-import { ankunftFinden, sendungenFinden, statusFinden, absenderAusText } from "../src/lib/sendung/erkennen";
+import { ankunftFinden, sendungenFinden, statusFinden, absenderAusText, ereignisSatz, namenSaeubern, parteienFinden } from "../src/lib/sendung/erkennen";
 
 let fehler = 0;
 function gleich(name: string, ist: unknown, soll: unknown) {
@@ -36,6 +36,20 @@ gleich("Status versandt", statusFinden("Ihre Bestellung wurde versandt", ""), "U
 gleich("Status wird zugestellt (Zukunft)", statusFinden("Ankündigung", "Ihr Paket wird voraussichtlich am Mittwoch zugestellt."), "ANGEKUENDIGT");
 gleich("Shop vor „kann“", absenderAusText("Ihr Paket von Lasershop24 kann im PaketShop abgeholt werden."), "Lasershop24");
 gleich("Shop im Text", absenderAusText("Ihr Paket von Makito Promotions ist unterwegs"), "Makito Promotions");
+
+gleich("Name Support", namenSaeubern("Relaxdays Support"), "Relaxdays");
+gleich("Name Marktplatz", namenSaeubern("Kaufland Marktplatz"), "Kaufland");
+gleich("Name via", namenSaeubern("Lasershop24 via Amazon"), "Lasershop24");
+gleich("Name bleibt", namenSaeubern("Makito"), "Makito");
+gleich("Name nur Service bleibt", namenSaeubern("Service"), "Service");
+
+const gls = "Hallo Celiano,\n\nDas Paket wurde durch GLS übernommen.\nPaketnummer: 20142458042\n\nAbsender:\nPanex Smart SCM GmbH\nVollhöfner Weiden 17\n21129 Hamburg, DE\n\nEmpfänger:\nCeliano Brunkartz\nMusterstr. 1\n52078 Aachen\n\nImpressum unter https://gls-group.eu";
+gleich("Satz übernommen", ereignisSatz("Ihr GLS Paket", gls, "UNTERWEGS"), "Das Paket wurde durch GLS übernommen.");
+gleich("Satz Standard", ereignisSatz("Info", "Hallo, danke für Ihren Einkauf bei uns.", "ZUGESTELLT"), "Paket wurde zugestellt");
+gleich("Satz aus Betreff", ereignisSatz("Ihr Paket wurde zugestellt", "", "ZUGESTELLT"), "Ihr Paket wurde zugestellt");
+gleich("Parteien", parteienFinden(gls), { absender: { name: "Panex Smart SCM GmbH", adresse: "Vollhöfner Weiden 17, 21129 Hamburg, DE" }, empfaenger: { name: "Celiano Brunkartz", adresse: "Musterstr. 1, 52078 Aachen" } });
+gleich("Absender in einer Zeile", parteienFinden("Absender: Makito Promotions\nIhr Paket kommt bald").absender, { name: "Makito Promotions" });
+gleich("Keine Parteien", parteienFinden("Ihr Paket ist unterwegs."), {});
 
 console.log(fehler ? `\n${fehler} Fehler` : "\nAlles ok");
 process.exit(fehler ? 1 : 0);

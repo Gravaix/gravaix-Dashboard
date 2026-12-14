@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Gruppe, LeereZeile, PlusKnopf, Zeile } from "@/components/liste";
 import { PageHeader } from "@/components/page-header";
+import { DienstMarke } from "@/components/sendung/dienst-marke";
 import { terminLink } from "@/components/kalender/ansichten";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
 import { ABGESCHLOSSEN } from "@/lib/auftrag/status";
@@ -157,7 +158,7 @@ async function Pakete() {
   const wann = (p: (typeof pakete)[number]) => {
     if (p.status !== "ANGEKUENDIGT" && p.status !== "UNTERWEGS") return { text: STATUS_TEXT[p.status].name, klasse: STATUS_TEXT[p.status].klasse };
     const t = p.ankunft?.toISOString().slice(0, 10);
-    if (!t) return { text: "unterwegs", klasse: undefined };
+    if (!t) return { text: `seit ${tagText(p.createdAt, true)}`, klasse: undefined };
     if (t === jetzt) return { text: "heute", klasse: "text-ton-gruen font-medium" };
     if (t === morgen) return { text: "morgen", klasse: undefined };
     if (t < jetzt) return { text: "überfällig", klasse: "text-ton-gold" };
@@ -167,7 +168,9 @@ async function Pakete() {
     <Gruppe titel="Pakete an dich">
       {pakete.slice(0, 4).map((p) => {
         const w = wann(p);
-        return <Zeile key={p.id} href={`/pakete/${p.id}`} titel={p.titel} unter={dienstName(p.dienst)} wert={w.text} wertKlasse={w.klasse} />;
+        return (
+          <Zeile key={p.id} href={`/pakete/${p.id}`} links={<DienstMarke dienst={p.dienst} />} titel={p.titel} unter={p.meldung ?? dienstName(p.dienst)} wert={w.text} wertKlasse={w.klasse} />
+        );
       })}
       {pakete.length > 4 && <Zeile href="/pakete" titel={<span className="text-brand">Alle {pakete.length} Pakete</span>} pfeil={false} />}
     </Gruppe>

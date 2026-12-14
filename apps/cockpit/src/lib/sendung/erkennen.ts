@@ -329,3 +329,78 @@ export function dienstRaten(nummer: string): Dienst {
   if (FORM.GLS.test(n)) return "GLS";
   return "SONSTIGE";
 }
+
+/** Was eine Mail für den Verlauf bedeutet, wenn kein eigener Satz gefunden wird. */
+const STANDARD_SATZ: Record<Status, string> = {
+  ANGEKUENDIGT: "Sendung angekündigt",
+  UNTERWEGS: "Paket ist unterwegs",
+  HEUTE: "Paket wird heute zugestellt",
+  ABHOLBEREIT: "Paket liegt zur Abholung bereit",
+  PROBLEM: "Problem bei der Zustellung",
+  ZUGESTELLT: "Paket wurde zugestellt",
+};
+
+const UNTERWEGS_SATZ = /(versandt|verschickt|unterwegs|auf dem weg|übergeben|übernommen|im paketzentrum|bearbeitet|in zustellung|zustellfahrzeug|sendungsdaten|elektronisch angekündigt|übermittelt|shipped|in transit)/i;
+
+/**
+ * Ein Satz aus der Mail für den Verlauf, z. B. „Ihr Paket wurde durch GLS übernommen.“
+ * Sucht im Text die erste Zeile/den ersten Satz, der zum Stand passt; sonst ein Standardsatz.
+ */
+export function ereignisSatz(betreff: string, text: string, status: Status) {
+  const regel = STATUS_REGELN.find(([s]) => s === status)?.[1] ?? UNTERWEGS_SATZ;
+  const saetze = text
+    .slice(0, 6000)
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter((s) => s.length >= 12 && s.length <= 180 && !/https?:\/\/|@|\[|unsubscribe|abmelden|datenschutz|impressum/i.test(s));
+  const passend = saetze.find((s) => regel.test(s)) ?? (status === "ANGEKUENDIGT" || status === "UNTERWEGS" ? saetze.find((s) => UNTERWEGS_SATZ.test(s)) : undefined);
+  if (passend) return passend.length > 140 ? `${passend.slice(0, 139)}…` : passend;
+  const b = betreff.replace(/^(re|aw|fwd?|wg):\s*/i, "").trim();
+  return b && regel.test(b) ? b.slice(0, 140) : STANDARD_SATZ[status];
+}
+
+/** „Relaxdays Support“ → „Relaxdays“, „Kaufland Marktplatz“ → „Kaufland“, „Shop XY via Amazon“ → „Shop XY“. */
+export function namenSaeubern(name: string) {
+  let n = name.replace(/["“”„]/g, "").replace(/\s+/g, " ").trim();
+  n = n.replace(/\s+(?:via|über|\||–|-)\s+.*$/i, "");
+  const weg = /\s+(?:support|kundenservice|kundendienst|customer service|customer care|service|team|marktplatz|marketplace|versand|shipping|info|newsletter|no-?reply|benachrichtigung|notification|online-?shop|shop)$/i;
+  for (let i = 0; i < 3 && weg.test(n); i++) n = n.replace(weg, "");
+  n = n.replace(/^(?:ihr|dein|your)\s+/i, "").trim();
+  return n.length >= 2 ? n : name.trim();
+}
+
+export type Partei = { name: string; adresse?: string };
+
+/** Adresse aus bis zu drei Zeilen nach dem Namen: Straße + PLZ/Ort, ggf. Land. */
+function adresseAb(zeilen: string[], start: number) {
+  const teile: string[] = [];
+  for (let i = start; i < Math.min(zeilen.length, start + 3); i++) {
+    const z = zeilen[i];
+    if (!z || /:\s*$|^(?:absender|empfänger|versender|lieferadresse|zustelladresse)/i.test(z)) break;
+    teile.push(z);
+    if (/\b\d{5}\b/.test(z)) return teile.join(", ").slice(0, 120);
+  }
+  return undefined;
+}
+
+function parteiNach(text: string, label: RegExp): Partei | undefined {
+  const zeilen = text.slice(0, 6000).split(/\n/).map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean);
+  for (let i = 0; i < zeilen.length; i++) {
+    const m = zeilen[i].match(label);
+    if (!m) continue;
+    const rest = zeilen[i].slice(m.index! + m[0].length).replace(/^[:\s]+/, "").trim();
+    const nameIdx = rest ? i : i + 1;
+    const name = rest || zeilen[i + 1];
+    if (!name || name.length > 60 || /https?:|@|\d{5}/.test(name)) continue;
+    return { name, adresse: adresseAb(zeilen, nameIdx + 1) };
+  }
+  return undefined;
+}
+
+/** Absender und Empfänger, wenn die Mail sie ausdrücklich nennt („Absender: …“, „Lieferadresse: …“). */
+export function parteienFinden(text: string): { absender?: Partei; empfaenger?: Partei } {
+  return {
+    absender: parteiNach(text, /^(?:absender|versender|sender|shipper)\b\s*:?/i),
+    empfaenger: parteiNach(text, /^(?:empfänger|lieferadresse|zustelladresse|lieferanschrift|versandadresse|recipient|ship to)\b\s*:?/i),
+  };
+}
