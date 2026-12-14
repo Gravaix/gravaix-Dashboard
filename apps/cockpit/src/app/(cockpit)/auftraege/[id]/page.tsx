@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Mail, Users } from "lucide-react";
-import { auftragSpeichern } from "@/app/(cockpit)/auftraege/actions";
+import { auftragSpeichern, statusSetzen } from "@/app/(cockpit)/auftraege/actions";
+import { Button } from "@/components/ui/button";
 import { AngebotListe } from "@/components/angebot/angebot-liste";
 import { AuftragDateien } from "@/components/auftrag/auftrag-dateien";
 import { DateiHochladen } from "@/components/auftrag/datei-hochladen";
@@ -12,7 +13,7 @@ import { AuftragLoeschen } from "@/components/auftrag/auftrag-loeschen";
 import { FreigabeBereich } from "@/components/freigabe/freigabe-bereich";
 import { PageHeader } from "@/components/page-header";
 import { centZuEingabe } from "@/lib/auftrag/geld";
-import { auftragNummer } from "@/lib/auftrag/status";
+import { auftragNummer, nachbar, SPALTEN, statusName } from "@/lib/auftrag/status";
 import { satzZuText } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
 import { FREIGABE_STATUS, FREIGABE_TYP, ZEIT, abgelaufen, freigabeLink } from "@/lib/freigabe/freigabe";
@@ -39,13 +40,30 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
   const kunden = await kundenVorschlaege();
   const hochgeladen = Number(suche.hochgeladen);
   const fotoAnzahl = a.dateien.filter((d) => d.art === "FOTO").length;
+  const weiter = nachbar(a.status, 1);
+  const stufe = SPALTEN.findIndex((s) => s.status === a.status);
 
   return (
     <>
       <PageHeader
-        title={`${auftragNummer(a.id)} · ${a.titel}`}
-        description={`Angelegt ${a.createdAt.toLocaleString("de-DE", DATUM)} · zuletzt geändert ${a.updatedAt.toLocaleString("de-DE", DATUM)}`}
+        title={a.titel}
+        description={`${auftragNummer(a.id)} · ${a.kunde} · ${statusName(a.status)} · geändert ${a.updatedAt.toLocaleString("de-DE", DATUM)}`}
       />
+      {weiter && (
+        // Der nächste Schritt als großer Knopf – ersetzt die Pfeile vom alten Board
+        <form action={statusSetzen} className="mb-4 max-w-2xl">
+          <input type="hidden" name="id" value={a.id} />
+          <input type="hidden" name="status" value={weiter} />
+          <div className="mb-3 flex gap-1" aria-label={`Stand: ${statusName(a.status)}`}>
+            {SPALTEN.map((s, i) => (
+              <span key={s.status} className={i <= stufe ? "h-1 flex-1 rounded-full bg-primary" : "h-1 flex-1 rounded-full bg-muted"} />
+            ))}
+          </div>
+          <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-[17px] font-semibold">
+            Weiter zu „{statusName(weiter)}“
+          </Button>
+        </form>
+      )}
       {a.kundeId && (
         <Link
           href={`/kunden/${a.kundeId}`}
@@ -78,6 +96,8 @@ export default async function AuftragPage({ params, searchParams }: PageProps<"/
         </Link>
       )}
       <AuftragFormular
+        // neu aufbauen, wenn sich der Auftrag geändert hat (z. B. Status über den Knopf oben)
+        key={a.updatedAt.getTime()}
         aktion={auftragSpeichern}
         kunden={kunden}
         knopf="Speichern"

@@ -68,7 +68,7 @@ Mails werden weiterhin nie ohne Celianos Klick versendet.
 - [ ] Mail-Regeln ohne KI: Worker lernt aus den bisherigen Ordnern, Vorschläge zum Übernehmen, Posteingang alle 10 Min. sortieren, Protokoll mit Rückgängig
 - [ ] KI-Anfragen-Erkennung (Claude über die Anthropic-API): neue Mails prüfen, Seite „Anfragen (KI)“, Auftrag vorausfüllen, Tageslimit (Anleitung: `docs/ki-einrichten.md`)
 - [ ] Mail-Ordnung wie in Outlook: Rechnungen zuerst nach „4 Rechnungen & Belege“, Makito-Unterordner, Newsletter nach 7, KI-Anfragen nach 1, farbige Fähnchen (Rot/Gelb/Grün), Ansichten „Unbeantwortet“ und „Markiert“, einmal Aufräumen mit Vorschau und Rückgängig
-- [ ] Neue Optik „dunkel & edel“: dunkles Design mit Gold-Akzent, farbige Symbole, Begrüßung und neue Übersicht (weitere Seiten folgen Schritt für Schritt)
+- [ ] Neue Optik wie eine iPhone-App: hell am Tag, dunkel am Abend (folgt der iPhone-Einstellung), Gold nur als Akzent, gruppierte Listen, unten 5 Punkte mit „Mehr“. Schritt 1: Grundlage, „Heute“, „Aufträge“, „Mehr“. Weiter: Auftrag, Mails, Kunden, übrige Seiten
 - [ ] KI-Sortierung unbekannter Absender in die bestehenden Ordner
 - [ ] Antwortentwürfe zu Anfragen, Versand nur per Klick
 - [ ] Lexware Office (ab Januar 2027, Tarif XL mit Public API): Eingangsrechnungen automatisch als Beleg hochladen, Rechnungsumsatz ins Ziele-Dashboard

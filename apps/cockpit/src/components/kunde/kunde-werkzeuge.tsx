@@ -34,7 +34,7 @@ export function KundeWerkzeuge({
             Doppelt angelegt? Zusammenführen mit …
           </label>
           <div className="flex flex-wrap gap-2">
-            <select id="ziel" name="ziel" required defaultValue="" className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm sm:max-w-xs">
+            <select id="ziel" name="ziel" required defaultValue="" className="h-10 min-w-0 flex-1 rounded-lg border bg-card px-3 text-sm sm:max-w-xs">
               <option value="" disabled>
                 Kunde wählen
               </option>

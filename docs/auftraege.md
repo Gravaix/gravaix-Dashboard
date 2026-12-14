@@ -1,7 +1,8 @@
-# Auftragsboard im Cockpit
+# Aufträge im Cockpit
 
 Unter **Aufträge** (`https://cockpit.gravaix.de/auftraege`) stehen alle Aufträge
-als Karten in fünf Spalten: **Anfrage → Angebot → Produktion → Versand → Erledigt**.
+als Liste, gruppiert nach Stand: **In Produktion, Zum Versand, Angebot raus, Anfrage**.
+Ein Auftrag läuft durch **Anfrage → Angebot → Produktion → Versand → Erledigt**.
 
 ## So arbeitest du damit
 
@@ -24,17 +25,18 @@ als Karten in fünf Spalten: **Anfrage → Angebot → Produktion → Versand �
   „Versand“ oder „Erledigt“ ohne Foto erinnert ein goldener Hinweis daran.
   Ein Bild, das bei den Vorlagen gelandet ist, schiebt das Kamera-Symbol daneben
   zu den Fotos.
-- **Galerie:** Aufträge → „Galerie“ zeigt alle Fotos, neueste zuerst, mit Suche
+- **Galerie:** Mehr → „Galerie“ zeigt alle Fotos, neueste zuerst, mit Suche
   nach Produkt, Kunde oder Gravur. Die Kundenkarte zeigt die Fotos dieses Kunden.
-- **Weiterschieben:** Mit den Pfeilen unten auf der Karte eine Spalte nach links
-  oder rechts.
-- **Bearbeiten:** Auf die Karte tippen. Dort lassen sich alle Angaben und der
+- **Weiterschieben:** Im Auftrag oben der große Knopf „Weiter zu …“ – der Balken
+  darüber zeigt, wie weit der Auftrag ist. Zurück geht es über das Feld „Status“.
+- **Bearbeiten:** Auf die Zeile tippen. Dort lassen sich alle Angaben und der
   Status ändern.
-- **Reihenfolge:** In jeder Spalte steht oben, was zuerst fällig ist. Überfällige
-  Deadlines sind rot, heutige farbig markiert.
-- **Erledigt:** Zeigt die letzten 15 erledigten Aufträge. Ältere bleiben in der
-  Datenbank gespeichert.
-- **Am Handy** stehen die Spalten nebeneinander, zum Wechseln nach links/rechts wischen.
+- **Reihenfolge:** In jeder Gruppe steht oben, was zuerst fällig ist. Heute fällige
+  und überfällige Deadlines sind rot.
+- **Umschalter oben:** „Offen“, „Diese Woche“ (fällig in den nächsten 7 Tagen oder
+  überfällig) und „Erledigt“ (die letzten 30, darunter die abgesagten).
+- **Suchen:** Feld oben – sucht in Titel, Kunde und Produkt.
+- **Rechner:** oben rechts neben dem Plus.
 
 Löschen gibt es bewusst (noch) nicht. Aufträge liegen in der Datenbank auf dem
 Server und sind im täglichen Backup enthalten.
@@ -59,7 +61,7 @@ Server und sind im täglichen Backup enthalten.
 - Maßgeblich ist der **Liefertag**. Bei neuen Aufträgen stellt sich die MwSt. darum
   automatisch nach der Deadline ein (Deadline im Jahr 2027 → 19 %). Von Hand
   geändert, bleibt deine Wahl stehen.
-- Auf dem Board steht der Endpreis, mit MwSt. als „brutto“ markiert.
+- In der Liste steht der Endpreis, mit MwSt. als „brutto“ markiert.
 - Bestehende Aufträge bleiben auf „Kleinunternehmer“.
 
 ## Kommt als Nächstes

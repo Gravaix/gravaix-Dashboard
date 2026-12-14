@@ -81,7 +81,7 @@ export function AngebotFormular({ werte, abbrechen, preisliste = [] }: { werte: 
             name="steuer"
             value={steuer}
             onChange={(e) => setSteuer(e.target.value)}
-            className="h-10 rounded-lg border bg-background px-3 text-sm"
+            className="h-10 rounded-lg border bg-card px-3 text-sm"
           >
             {STEUER_OPTIONEN.map((o) => (
               <option key={o.wert} value={o.wert}>
@@ -206,7 +206,7 @@ export function AngebotFormular({ werte, abbrechen, preisliste = [] }: { werte: 
                 const neu = { text: p.name, menge, einzel: centZuEingabe(p.preisCent) };
                 setPositionen((alt) => (alt.length === 1 && !alt[0].text && !alt[0].einzel ? [neu] : [...alt, neu]));
               }}
-              className="h-8 max-w-full rounded-lg border bg-background px-2 text-sm"
+              className="h-8 max-w-full rounded-lg border bg-card px-2 text-sm"
             >
               <option value="">Aus Preisliste …</option>
               {preisliste.map((p) => (

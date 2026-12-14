@@ -1,123 +1,123 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Calculator, FileText, Images, Plus } from "lucide-react";
-import { AuftragKarte } from "@/components/auftrag/auftrag-karte";
+import { Search } from "lucide-react";
+import { AuftragZeile } from "@/components/auftrag/auftrag-zeile";
+import { Gruppe, KopfLink, LeereZeile, PlusKnopf, Umschalter } from "@/components/liste";
 import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
-import { ABGESCHLOSSEN, auftragNummer, SPALTEN } from "@/lib/auftrag/status";
+import { ABGESCHLOSSEN, SPALTEN } from "@/lib/auftrag/status";
+import { heuteTag } from "@/lib/auftrag/steuer";
 import { prisma } from "@/lib/db";
-import { cn } from "@/lib/utils";
-import type { AuftragStatus } from "@/generated/prisma/client";
+import { tagPlus } from "@/lib/kalender/zeit";
+import type { Prisma } from "@/generated/prisma/client";
 
 export const metadata: Metadata = { title: "Aufträge" };
 
-// Von „Erledigt“ nur die letzten paar zeigen, sonst wird die Spalte endlos.
-const ERLEDIGT_ANZAHL = 15;
+const ERLEDIGT_ANZAHL = 30;
+const ANSICHTEN = ["offen", "woche", "erledigt"] as const;
+type Ansicht = (typeof ANSICHTEN)[number];
 
-/** Farbpunkt je Spalte: von der Anfrage (blau) bis erledigt (grün). */
-const SPALTEN_PUNKT: Partial<Record<AuftragStatus, string>> = {
-  ANFRAGE: "bg-ton-blau",
-  ANGEBOT: "bg-ton-lila",
-  PRODUKTION: "bg-ton-gold",
-  VERSAND: "bg-ton-rot",
-  ERLEDIGT: "bg-ton-gruen",
-};
-const ABGESAGT_ANZAHL = 20;
+function link(ansicht: Ansicht, q: string) {
+  const p = new URLSearchParams();
+  if (ansicht !== "offen") p.set("ansicht", ansicht);
+  if (q) p.set("q", q);
+  const s = p.toString();
+  return s ? `/auftraege?${s}` : "/auftraege";
+}
 
-export default async function AuftraegePage() {
-  const [offen, erledigt, abgesagt] = await Promise.all([
-    prisma.auftrag.findMany({
-      where: { status: { notIn: ABGESCHLOSSEN } },
-      // Dringendes zuerst: nach Deadline, Aufträge ohne Deadline danach
-      orderBy: [{ deadline: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
-    }),
-    prisma.auftrag.findMany({
-      where: { status: "ERLEDIGT" },
-      orderBy: { erledigtAm: { sort: "desc", nulls: "last" } },
-      take: ERLEDIGT_ANZAHL,
-    }),
-    prisma.auftrag.findMany({
-      where: { status: "ABGESAGT" },
-      orderBy: { updatedAt: "desc" },
-      take: ABGESAGT_ANZAHL,
-      select: { id: true, titel: true, kunde: true },
-    }),
+export default async function AuftraegePage({ searchParams }: PageProps<"/auftraege">) {
+  const sp = await searchParams;
+  const ansicht: Ansicht = ANSICHTEN.find((a) => a === sp.ansicht) ?? "offen";
+  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
+  const suche: Prisma.AuftragWhereInput = q
+    ? { OR: [{ titel: { contains: q, mode: "insensitive" } }, { kunde: { contains: q, mode: "insensitive" } }, { produkt: { contains: q, mode: "insensitive" } }] }
+    : {};
+  const offenWhere = { status: { notIn: ABGESCHLOSSEN } };
+  const bisWoche = new Date(`${tagPlus(heuteTag(), 7)}T00:00:00Z`);
+  const sortierung: Prisma.AuftragOrderByWithRelationInput[] = [{ deadline: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }];
+
+  const [anzahlOffen, auftraege, abgesagt] = await Promise.all([
+    prisma.auftrag.count({ where: offenWhere }),
+    ansicht === "erledigt"
+      ? prisma.auftrag.findMany({ where: { status: "ERLEDIGT", ...suche }, orderBy: { erledigtAm: { sort: "desc", nulls: "last" } }, take: ERLEDIGT_ANZAHL })
+      : prisma.auftrag.findMany({
+          where: { ...offenWhere, ...suche, ...(ansicht === "woche" ? { deadline: { lte: bisWoche } } : {}) },
+          orderBy: sortierung,
+        }),
+    ansicht === "erledigt"
+      ? prisma.auftrag.findMany({ where: { status: "ABGESAGT", ...suche }, orderBy: { updatedAt: "desc" }, take: 20 })
+      : Promise.resolve([]),
   ]);
-  const alle = [...offen, ...erledigt];
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title="Aufträge" description={`${offen.length} offen`} />
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" nativeButton={false} render={<Link href="/preise/rechner" />} aria-label="Preisrechner">
-            <Calculator />
-            <span className="hidden sm:inline">Rechner</span>
-          </Button>
-          <Button variant="outline" nativeButton={false} render={<Link href="/galerie" />} aria-label="Galerie">
-            <Images />
-            <span className="hidden sm:inline">Galerie</span>
-          </Button>
-          <Button variant="outline" nativeButton={false} render={<Link href="/angebote" />} aria-label="Angebote">
-            <FileText />
-            <span className="hidden sm:inline">Angebote</span>
-          </Button>
-          <Button nativeButton={false} render={<Link href="/auftraege/neu" />}>
-            <Plus />
-            Neuer Auftrag
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="Aufträge">
+        <KopfLink href="/preise/rechner">Rechner</KopfLink>
+        <PlusKnopf href="/auftraege/neu" label="Neuer Auftrag" />
+      </PageHeader>
 
-      {/* Am Handy nebeneinander zum Wischen, am Mac fünf Spalten */}
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
-        {SPALTEN.map((spalte) => {
-          const karten = alle.filter((a) => a.status === spalte.status);
-          return (
-            <section key={spalte.status} className="w-[78%] shrink-0 snap-start rounded-2xl border border-border/60 bg-card/40 p-2 md:w-auto">
-              <h2 className="flex items-center justify-between px-1.5 pt-1 pb-2.5 text-sm font-semibold">
-                <span className="flex items-center gap-2">
-                  <span className={cn("size-2 rounded-full", SPALTEN_PUNKT[spalte.status])} aria-hidden />
-                  {spalte.name}
-                </span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">{karten.length}</span>
-              </h2>
-              {karten.length === 0 ? (
-                <p className="px-1.5 pb-2 text-xs text-muted-foreground">Leer</p>
-              ) : (
-                <ul className="grid gap-2">
-                  {karten.map((a) => (
-                    <AuftragKarte key={a.id} auftrag={a} />
-                  ))}
-                </ul>
-              )}
-              {spalte.status === "ERLEDIGT" && karten.length === ERLEDIGT_ANZAHL && (
-                <p className="px-1.5 pt-2 text-xs text-muted-foreground">Die letzten {ERLEDIGT_ANZAHL}.</p>
-              )}
-            </section>
-          );
-        })}
-      </div>
+      <form action="/auftraege" className="mb-3">
+        {ansicht !== "offen" && <input type="hidden" name="ansicht" value={ansicht} />}
+        <label className="flex h-9 items-center gap-1.5 rounded-[10px] bg-muted px-2.5">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Suchen"
+            aria-label="Aufträge suchen"
+            className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+      </form>
 
-      {abgesagt.length > 0 && (
-        <details className="mt-2 rounded-2xl border border-border/60 bg-card/40 p-3 text-sm">
-          <summary className="cursor-pointer font-medium">
-            Abgesagt <span className="font-normal text-muted-foreground">(die letzten {abgesagt.length})</span>
-          </summary>
-          <ul className="mt-2 grid gap-1">
-            {abgesagt.map((a) => (
-              <li key={a.id}>
-                <Link href={`/auftraege/${a.id}`} className="-mx-2 flex min-w-0 gap-2 rounded-lg px-2 py-1 hover:bg-muted">
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{auftragNummer(a.id)}</span>
-                  <span className="truncate">
-                    {a.titel} <span className="text-muted-foreground">· {a.kunde}</span>
-                  </span>
-                </Link>
-              </li>
+      <Umschalter
+        aktiv={ansicht}
+        optionen={[
+          { wert: "offen", name: `Offen (${anzahlOffen})`, href: link("offen", q) },
+          { wert: "woche", name: "Diese Woche", href: link("woche", q) },
+          { wert: "erledigt", name: "Erledigt", href: link("erledigt", q) },
+        ]}
+      />
+
+      {ansicht === "erledigt" ? (
+        <>
+          <Gruppe titel={`Zuletzt erledigt`} fuss={auftraege.length === ERLEDIGT_ANZAHL ? `Die letzten ${ERLEDIGT_ANZAHL}.` : undefined}>
+            {auftraege.length === 0 && <LeereZeile>{q ? "Nichts gefunden." : "Noch nichts erledigt."}</LeereZeile>}
+            {auftraege.map((a) => (
+              <AuftragZeile key={a.id} auftrag={a} />
             ))}
-          </ul>
-        </details>
+          </Gruppe>
+          {abgesagt.length > 0 && (
+            <Gruppe titel="Abgesagt">
+              {abgesagt.map((a) => (
+                <AuftragZeile key={a.id} auftrag={a} />
+              ))}
+            </Gruppe>
+          )}
+        </>
+      ) : auftraege.length === 0 ? (
+        <Gruppe>
+          <LeereZeile>{q ? "Nichts gefunden." : ansicht === "woche" ? "Diese Woche ist nichts fällig." : "Keine offenen Aufträge."}</LeereZeile>
+        </Gruppe>
+      ) : (
+        // Nach Stand gruppiert, von „In Produktion“ (am dringendsten) bis „Anfrage“
+        [...SPALTEN]
+          .filter((s) => s.status !== "ERLEDIGT")
+          .sort((a, b) => REIHENFOLGE.indexOf(a.status) - REIHENFOLGE.indexOf(b.status))
+          .map((s) => {
+            const liste = auftraege.filter((a) => a.status === s.status);
+            if (liste.length === 0) return null;
+            return (
+              <Gruppe key={s.status} titel={`${GRUPPE[s.status] ?? s.name} (${liste.length})`}>
+                {liste.map((a) => (
+                  <AuftragZeile key={a.id} auftrag={a} />
+                ))}
+              </Gruppe>
+            );
+          })
       )}
     </>
   );
 }
+
+const REIHENFOLGE = ["PRODUKTION", "VERSAND", "ANGEBOT", "ANFRAGE"];
+const GRUPPE: Record<string, string> = { PRODUKTION: "In Produktion", VERSAND: "Zum Versand", ANGEBOT: "Angebot raus", ANFRAGE: "Anfrage" };

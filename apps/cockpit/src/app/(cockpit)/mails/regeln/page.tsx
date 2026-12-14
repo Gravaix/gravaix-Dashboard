@@ -179,7 +179,7 @@ export default async function RegelnPage({ searchParams }: PageProps<"/mails/reg
       <section className="mb-8 max-w-2xl">
         <h2 className="mb-2 text-base font-semibold">Eigene Regel</h2>
         <form action={regelAnlegen} className="grid gap-2 sm:grid-cols-[9rem_1fr] sm:items-center">
-          <select name="feld" defaultValue="DOMAIN" className="h-10 rounded-lg border bg-background px-3 text-sm">
+          <select name="feld" defaultValue="DOMAIN" className="h-10 rounded-lg border bg-card px-3 text-sm">
             <option value="DOMAIN">Alle von Domain</option>
             <option value="ADRESSE">Absender genau</option>
             <option value="BETREFF">Betreff enthält</option>
@@ -187,7 +187,7 @@ export default async function RegelnPage({ searchParams }: PageProps<"/mails/reg
           <Input name="wert" required maxLength={200} className="h-10" placeholder="z. B. trotec.de · rechnung@lieferant.de · Versandbestätigung" />
           <span className="text-sm text-muted-foreground sm:text-right">verschieben nach</span>
           <div className="flex gap-2">
-            <select name="zielOrdner" required className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm">
+            <select name="zielOrdner" required className="h-10 min-w-0 flex-1 rounded-lg border bg-card px-3 text-sm">
               {ordner.map((o) => (
                 <option key={o} value={o}>
                   {o}

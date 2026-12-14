@@ -43,7 +43,7 @@ export function TerminFormular({
       <div className="grid gap-4 sm:grid-cols-[10rem_10rem]">
         <label className={feld}>
           Art
-          <select name="art" defaultValue={werte.art} className="h-10 rounded-lg border bg-background px-3 text-sm font-normal">
+          <select name="art" defaultValue={werte.art} className="h-10 rounded-lg border bg-card px-3 text-sm font-normal">
             {ARTEN.map((a) => (
               <option key={a.wert} value={a.wert}>
                 {a.name}
@@ -63,7 +63,7 @@ export function TerminFormular({
           defaultValue={werte.notiz}
           maxLength={1000}
           rows={3}
-          className="rounded-lg border bg-background px-3 py-2 text-sm font-normal"
+          className="rounded-lg border bg-card px-3 py-2 text-sm font-normal"
           placeholder="Was ist zu tun?"
         />
       </label>
