@@ -54,11 +54,11 @@ export default async function AnfragenPage({ searchParams }: PageProps<"/mails/a
   const tab = TABS.find((t) => t.wert === params.tab) ?? TABS[0];
   const [liste, zaehler, verbrauch, jobs] = await Promise.all([
     prisma.mailAnalyse.findMany({
-      where: { status: { in: [...tab.status] } },
+      where: { status: { in: [...tab.status] }, automatisch: false },
       orderBy: tab.wert === "offen" ? [{ deadline: { sort: "asc", nulls: "last" } }, { datum: "desc" }] : { createdAt: "desc" },
       take: tab.wert === "offen" ? 200 : 50,
     }),
-    prisma.mailAnalyse.groupBy({ by: ["status"], _count: true }),
+    prisma.mailAnalyse.groupBy({ by: ["status"], where: { automatisch: false }, _count: true }),
     kiVerbrauch(),
     jobStand(),
   ]);
@@ -75,7 +75,7 @@ export default async function AnfragenPage({ searchParams }: PageProps<"/mails/a
       </Button>
       <PageHeader
         title="Anfragen (KI)"
-        description={`Claude liest neue Mails aus dem Posteingang und „1 Kunden & Anfragen“ (die letzten ${ANFRAGEN_TAGE} Tage) und erkennt Kundenanfragen. Es wird nichts verschickt und nichts verschoben – den Auftrag legst du selbst an, vorausgefüllt mit Produkt, Menge und Deadline.`}
+        description={`Claude liest neue Mails aus dem Posteingang und „1 Kunden & Anfragen“ (die letzten ${ANFRAGEN_TAGE} Tage), erkennt Kundenanfragen und sortiert den Posteingang in die passenden Ordner (rückgängig unter Mail-Regeln). Es wird nichts verschickt und nichts gelöscht – den Auftrag legst du selbst an, vorausgefüllt mit Produkt, Menge und Deadline.`}
       />
 
       {job?.meldung && (
@@ -112,6 +112,12 @@ export default async function AnfragenPage({ searchParams }: PageProps<"/mails/a
                 </div>
                 <p className="text-sm text-muted-foreground break-words">{a.betreff}</p>
                 {a.zusammenfassung && <p className="text-sm break-words">{a.zusammenfassung}</p>}
+                {!a.istAnfrage && a.zielOrdner && (
+                  <p className="text-xs text-muted-foreground">
+                    Ordner: {a.zielOrdner}
+                    {a.zielSicher ? "" : " (nicht sicher)"}
+                  </p>
+                )}
                 {a.istAnfrage && (
                   <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <Angabe label="Produkt" wert={a.produkt} />
