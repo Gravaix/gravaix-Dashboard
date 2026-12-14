@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarPlus, ClipboardList, ClipboardPlus, ImageOff, Paperclip, Reply, ReplyAll, Sparkles } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ClipboardList, ClipboardPlus, ImageOff, Paperclip, Reply, ReplyAll, Sparkles, type LucideIcon } from "lucide-react";
+import { KopfLink } from "@/components/liste";
 import { MailFehler } from "@/components/mail/mail-fehler";
 import { VerlaufListe } from "@/components/mail/verlauf-liste";
 import { FaehnchenKnopf } from "@/components/mail/faehnchen-knopf";
@@ -25,6 +26,19 @@ function Zeile({ label, wert }: { label: string; wert: string }) {
       <dt className="w-7 shrink-0 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-words text-muted-foreground">{wert}</dd>
     </div>
+  );
+}
+
+/** Aktionsknopf wie in der iPhone-Kontakte-App: Symbol über kurzem Text. */
+function Aktion({ href, icon: Icon, label, haupt }: { href: string; icon: LucideIcon; label: string; haupt?: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[12px] font-medium transition-opacity hover:opacity-85 ${haupt ? "bg-primary text-primary-foreground" : "bg-card text-brand"}`}
+    >
+      <Icon className="size-5" strokeWidth={2} />
+      <span className="truncate">{label}</span>
+    </Link>
   );
 }
 
@@ -75,43 +89,23 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
   return (
     <article className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={mailLink(pfad, suche ? { suche } : {})} />}>
-          <ArrowLeft />
-          Zurück
-        </Button>
+        <KopfLink href={mailLink(pfad, suche ? { suche } : {})}>
+          <span className="-ml-2 inline-flex min-w-0 items-center">
+            <ChevronLeft className="size-6 shrink-0" strokeWidth={2.4} />
+            <span className="truncate">{ordner.find((o) => o.pfad === pfad)?.name ?? "Zurück"}</span>
+          </span>
+        </KopfLink>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" nativeButton={false} render={<Link href={`/mails/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}>
-            <Reply />
-            Antworten
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false} render={<Link href={`/mails/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid), art: "allen" })}`} />}
-          >
-            <ReplyAll />
-            Allen antworten
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false} render={<Link href={`/auftraege/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}
-          >
-            <ClipboardPlus />
-            Auftrag anlegen
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false} render={<Link href={`/kalender/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} />}
-          >
-            <CalendarPlus />
-            Termin anlegen
-          </Button>
           <FaehnchenKnopf key={`f${uid}`} pfad={pfad} uid={uid} farbe={mail.farbe} />
           <GelesenKnopf key={uid} pfad={pfad} uid={uid} gelesen={mail.gelesen} />
         </div>
       </div>
+      <nav className="grid grid-cols-4 gap-2" aria-label="Aktionen">
+        <Aktion haupt href={`/mails/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} icon={Reply} label="Antworten" />
+        <Aktion href={`/mails/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid), art: "allen" })}`} icon={ReplyAll} label="Allen" />
+        <Aktion href={`/auftraege/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} icon={ClipboardPlus} label="Auftrag" />
+        <Aktion href={`/kalender/neu?${new URLSearchParams({ ordner: pfad, uid: String(uid) })}`} icon={CalendarPlus} label="Termin" />
+      </nav>
       <VerschiebenLeiste ordner={ordner} pfad={pfad} uid={uid} />
       {auftraege.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -143,8 +137,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
       )}
       <GesendetHinweis wert={params.gesendet} />
 
-      <header className="grid gap-4">
-        <h1 className="text-xl font-semibold tracking-tight break-words md:text-2xl">{mail.betreff}</h1>
+      <header className="grid gap-3 rounded-xl bg-card p-4">
         <div className="flex items-start gap-3">
           <Initialen name={adresseKurz(mail.von[0]) || "?"} className="size-11 text-sm" />
           <div className="min-w-0 flex-1">
@@ -161,6 +154,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
             </dl>
           </div>
         </div>
+        <h1 className="border-t pt-3 text-[20px] font-semibold leading-snug tracking-tight break-words md:text-[22px]">{mail.betreff}</h1>
       </header>
 
       {mail.anhaenge.length > 0 && (
@@ -171,7 +165,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
                 href={`/api/mail/anhang?${new URLSearchParams({ ordner: pfad, uid: String(uid), nr: String(a.nr) })}`}
                 target="_blank"
                 rel="noopener"
-                className="flex max-w-72 items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm transition-colors hover:border-brand/40"
+                className="flex max-w-72 items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm transition-colors hover:bg-muted"
               >
                 <Paperclip className="size-4 shrink-0 text-brand" />
                 <span className="truncate">{a.name}</span>
@@ -197,7 +191,7 @@ export default async function NachrichtPage({ searchParams }: PageProps<"/mails/
       {mail.html ? (
         <MailFrame html={mail.html} bilderErlaubt={bilder} />
       ) : (
-        <div className="rounded-2xl border bg-card p-5 text-[15px] leading-relaxed whitespace-pre-wrap break-words">{mail.text || "(leer)"}</div>
+        <div className="rounded-xl bg-card p-4 text-[16px] leading-relaxed whitespace-pre-wrap break-words">{mail.text || "(leer)"}</div>
       )}
       <VerlaufListe eintraege={gespraech} aktuell={{ pfad, uid }} />
     </article>

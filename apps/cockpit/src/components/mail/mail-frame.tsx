@@ -50,7 +50,7 @@ body{padding:16px}img{max-width:100%;height:auto}table{max-width:100%}pre{white-
         setTimeout(anpassen, 500);
         setTimeout(anpassen, 2000);
       }}
-      className="block min-h-40 w-full rounded-2xl border bg-white"
+      className="block min-h-40 w-full rounded-xl bg-white"
     />
   );
 }
