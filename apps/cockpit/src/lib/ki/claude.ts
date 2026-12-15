@@ -30,7 +30,7 @@ function mitFallback(modell: string) {
   return /^claude-(opus-5|fable-5|sonnet-5-5)/.test(modell);
 }
 
-export type KiAntwort<T> = { daten: T | null; abgelehnt: boolean; modell: string; tokensEin: number; tokensAus: number };
+export type KiAntwort<T> = { daten: T | null; abgelehnt: boolean; modell: string; tokensEin: number; tokensAus: number; fehler?: string };
 
 /**
  * Eine Frage an Claude, Antwort als JSON nach `schema`. Gibt `daten: null, abgelehnt: true`

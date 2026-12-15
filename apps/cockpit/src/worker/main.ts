@@ -63,7 +63,8 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
       const r = await anfragenErkennen();
       if (r.gebremst) return "Tageslimit für KI-Prüfungen erreicht (KI_MAX_PRO_TAG) – Pause bis morgen";
       const einsortiert = r.verschoben ? `, ${r.verschoben === 1 ? "1 Mail" : `${r.verschoben} Mails`} einsortiert` : "";
-      return `${r.geprueft === 1 ? "1 Mail" : `${r.geprueft} Mails`} geprüft, ${r.anfragen === 1 ? "1 Anfrage" : `${r.anfragen} Anfragen`} erkannt${einsortiert}`;
+      const fehler = r.fehler ? `, ${r.fehler === 1 ? "1 Mail" : `${r.fehler} Mails`} nicht auswertbar` : "";
+      return `${r.geprueft === 1 ? "1 Mail" : `${r.geprueft} Mails`} geprüft, ${r.anfragen === 1 ? "1 Anfrage" : `${r.anfragen} Anfragen`} erkannt${einsortiert}${fehler}`;
     } catch (fehler) {
       if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
       if (fehler instanceof KiNichtEingerichtet) return "KI nicht eingerichtet – übersprungen";

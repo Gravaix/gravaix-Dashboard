@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { heute } from "@/lib/kalender/zeit";
 import { ausPosteingangVerschieben, hauptOrdner, mailsZumPruefen, ordnerTeile, sortierOrdner, type PruefMail } from "@/lib/mail/imap";
 import { gesperrteMails } from "@/lib/mail/regeln";
-import { jsonFragen } from "@/lib/ki/claude";
+import Anthropic from "@anthropic-ai/sdk";
+import { jsonFragen, kiFehlertext, type KiAntwort } from "@/lib/ki/claude";
 
 // Anfragen-Erkennung und KI-Sortierung: Der Worker gibt neue Mails aus Posteingang und
 // „1 Kunden & Anfragen“ an Claude und lässt prüfen, ob es eine Kundenanfrage ist – und wenn
@@ -189,8 +190,21 @@ async function pruefen(m: PruefMail, ordner: Ordner[]) {
     "</mail>",
   ]
     .filter((z) => z !== null)
-    .join("\n");
+    .join("\n")
+    // Kaputte Sonderzeichen (z. B. halbe Emojis) würden die ganze Anfrage an Claude ungültig machen
+    .toWellFormed();
   return jsonFragen<Ergebnis>(SYSTEM, frage, schema(ordner));
+}
+
+/**
+ * Fehler, die nur an dieser einen Mail liegen (Claude lehnt die Anfrage ab, Antwort unbrauchbar).
+ * Dann wird die Mail übersprungen statt den ganzen Lauf abzubrechen – sonst blockiert eine
+ * einzige Mail alle späteren. Netz-, Schlüssel- und Limitfehler brechen weiter ab (nächster Lauf).
+ */
+function liegtAnDerMail(fehler: unknown) {
+  if (fehler instanceof Anthropic.BadRequestError || fehler instanceof Anthropic.UnprocessableEntityError) return true;
+  if (fehler instanceof Anthropic.APIError) return false;
+  return fehler instanceof SyntaxError || (fehler instanceof Error && fehler.message.includes("max_tokens"));
 }
 
 /** Absender + Ordner, bei denen Celiano eine KI-Verschiebung zurückgenommen hat: dorthin nicht wieder. */
@@ -224,20 +238,30 @@ export async function anfragenErkennen() {
   const freiMensch = Math.max(0, maxProTag() - (letzte24h - system24h));
   const freiSystem = Math.max(0, Math.floor(maxProTag() * ANTEIL_SYSTEM) - system24h);
   const frei = Math.min(MAX_PRO_LAUF, freiMensch + freiSystem);
-  if (freiMensch <= 0) return { geprueft: 0, anfragen: 0, verschoben: 0, gebremst: true };
+  if (freiMensch <= 0) return { geprueft: 0, anfragen: 0, verschoben: 0, fehler: 0, gebremst: true };
 
   const bekannt = new Set([...geprueft.map((g) => g.messageId), ...verknuepft.map((a) => a.mailMessageId!)]);
   const mails = await mailsZumPruefen(seit, bekannt, frei, Math.min(freiSystem, MAX_PRO_LAUF), freiMensch);
-  if (!mails.length) return { geprueft: 0, anfragen: 0, verschoben: 0, gebremst: false };
+  if (!mails.length) return { geprueft: 0, anfragen: 0, verschoben: 0, fehler: 0, gebremst: false };
 
   const [ordner, haupt, gesperrt, nichtWieder] = await Promise.all([kiOrdner(), hauptOrdner(), gesperrteMails(), zurueckgenommen()]);
   const erlaubt = new Set(ordner.map((o) => o.pfad));
   const kundenOrdner = haupt.nr[1];
 
   let anfragen = 0;
+  let fehler = 0;
   const umziehen: Umzug[] = [];
   for (const m of mails) {
-    const r = await pruefen(m, ordner);
+    let r: KiAntwort<Ergebnis>;
+    try {
+      r = await pruefen(m, ordner);
+    } catch (f) {
+      if (!liegtAnDerMail(f)) throw f;
+      // Festhalten, damit die Mail nicht bei jedem Lauf neu Geld kostet – im Cockpit steht der
+      // Grund, und „Ist doch eine Anfrage“ geht wie immer.
+      fehler++;
+      r = { daten: null, abgelehnt: false, modell: "", tokensEin: 0, tokensAus: 0, fehler: kiFehlertext(f) };
+    }
     const e = r.daten;
     const istAnfrage = !!e?.istAnfrage && !m.automatisch;
     if (istAnfrage) anfragen++;
@@ -261,7 +285,11 @@ export async function anfragenErkennen() {
         betreff: m.betreff.slice(0, 500),
         datum: m.datum,
         istAnfrage,
-        zusammenfassung: r.abgelehnt ? "Claude hat diese Mail nicht ausgewertet." : (text(e?.zusammenfassung ?? null, 600) ?? ""),
+        zusammenfassung: r.fehler
+          ? `Claude konnte diese Mail nicht auswerten (${r.fehler})`.slice(0, 600)
+          : r.abgelehnt
+            ? "Claude hat diese Mail nicht ausgewertet."
+            : (text(e?.zusammenfassung ?? null, 600) ?? ""),
         kunde: text(e?.kunde ?? null, 200),
         firma: text(e?.firma ?? null, 200),
         produkt: text(e?.produkt ?? null, 300),
@@ -279,7 +307,7 @@ export async function anfragenErkennen() {
     });
   }
   const verschoben = await einsortieren(umziehen);
-  return { geprueft: mails.length, anfragen, verschoben, gebremst: false };
+  return { geprueft: mails.length, anfragen, verschoben, fehler, gebremst: false };
 }
 
 type Umzug = { mail: PruefMail; ziel: string; grund: string };
