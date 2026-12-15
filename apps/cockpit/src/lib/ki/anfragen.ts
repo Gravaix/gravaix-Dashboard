@@ -23,7 +23,11 @@ export const ANFRAGEN_TAGE = 3;
 const MAX_PRO_LAUF = 15;
 /** Kostenbremse: höchstens so viele Prüfungen pro 24 Stunden (änderbar mit KI_MAX_PRO_TAG). */
 function maxProTag() {
-  const n = Number(process.env.KI_MAX_PRO_TAG);
+  // docker-compose setzt die Variable als leeren Text, wenn sie in .env fehlt –
+  // das darf nicht als „Limit 0“ durchgehen.
+  const roh = process.env.KI_MAX_PRO_TAG?.trim();
+  if (!roh) return 200;
+  const n = Number(roh);
   return Number.isInteger(n) && n >= 0 ? n : 200;
 }
 /** Systemmails pro Tag höchstens so viel wie dieser Anteil von KI_MAX_PRO_TAG. */
