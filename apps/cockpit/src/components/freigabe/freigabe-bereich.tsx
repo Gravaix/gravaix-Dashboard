@@ -57,7 +57,7 @@ export function FreigabeBereich({
     <section id="freigabe" className="mt-10 grid max-w-2xl scroll-mt-20 gap-3">
       <h2 className="text-[20px] font-bold tracking-tight">Gravurfreigabe</h2>
       <p className="-mt-1 text-xs text-muted-foreground">
-        Der Kunde bekommt einen Link, sieht die Vorschau mit Wasserzeichen (ohne Preis) und gibt frei oder wünscht eine Änderung.
+        Der Kunde bekommt einen Link, sieht die Vorschau (ohne Preis) und gibt frei oder wünscht eine Änderung.
       </p>
 
       {aktuell && (
@@ -187,7 +187,7 @@ export function FreigabeBereich({
             <Label htmlFor="f-hinweis">Hinweis für den Kunden (optional)</Label>
             <Input id="f-hinweis" name="hinweis" className="h-10" placeholder="z. B. Logo mittig, 40 mm breit, Schrift Montserrat" />
           </div>
-          <p className="text-xs text-muted-foreground">Der Preis wird nicht angezeigt. Bilder und PDFs bekommen das Wasserzeichen „GRAVAIX · VORSCHAU“.</p>
+          <p className="text-xs text-muted-foreground">Der Preis wird nicht angezeigt. Bilder und SVGs sieht der Kunde als Bild, PDFs bekommt er im Original.</p>
           {stand.fehler && (
             <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {stand.fehler}

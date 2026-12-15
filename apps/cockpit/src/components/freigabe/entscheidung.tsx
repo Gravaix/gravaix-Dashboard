@@ -31,8 +31,8 @@ export function Entscheidung({ token }: { token: string }) {
   return (
     <section className="grid gap-5 rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.06)] ring-1 ring-neutral-200/70 md:p-6">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-neutral-900">Ihre Entscheidung</h2>
-        <p className="mt-1 text-sm text-neutral-500">Bitte prüfen Sie alles genau – besonders Namen, Zahlen und Schreibweise.</p>
+        <h2 className="text-lg font-semibold tracking-tight text-neutral-900">Gravur freigeben</h2>
+        <p className="mt-1 text-sm text-neutral-500">Bitte prüfen Sie alles genau – besonders Namen, Zahlen, Schreibweise und Anordnung.</p>
       </div>
 
       <label className="grid gap-1.5">

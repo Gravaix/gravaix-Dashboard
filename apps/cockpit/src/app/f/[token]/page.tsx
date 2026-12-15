@@ -93,7 +93,7 @@ export default async function FreigabeSeite({ params }: PageProps<"/f/[token]">)
                     </a>
                   ) : (
                     <a key={d.id} href={link} target="_blank" rel="noopener" className={`${KARTE} group relative block overflow-hidden`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau mit Wasserzeichen vom Server */}
+                      {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau direkt vom Server */}
                       <img src={link} alt="Gravurvorschau" className="w-full" />
                       <span className="absolute right-3 bottom-3 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-xs text-white backdrop-blur">
                         <Maximize2 className="size-3" /> Vergrößern
@@ -101,7 +101,6 @@ export default async function FreigabeSeite({ params }: PageProps<"/f/[token]">)
                     </a>
                   );
                 })}
-                <p className="px-1 text-xs text-neutral-500">Das Wasserzeichen „Vorschau“ erscheint nicht auf dem fertigen Stück.</p>
               </section>
             )}
 

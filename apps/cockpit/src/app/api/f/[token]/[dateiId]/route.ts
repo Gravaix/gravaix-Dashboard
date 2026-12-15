@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/db";
 import { FREIGABE_TYP } from "@/lib/freigabe/freigabe";
-import { bildMitWasserzeichen, pdfMitWasserzeichen } from "@/lib/freigabe/wasserzeichen";
+import { vorschauBild } from "@/lib/freigabe/vorschau";
 
-// Öffentlich (ohne Login): Vorschau-Datei einer Gravurfreigabe, immer mit Wasserzeichen.
+// Öffentlich (ohne Login): Vorschau-Datei einer Gravurfreigabe. Bilder und SVGs gehen als JPEG raus, PDFs unverändert.
 // Erreichbar nur über den geheimen Link-Code und nur für die Dateien, die Celiano für diese Freigabe gewählt hat.
 
 const KOPF = {
@@ -25,12 +25,11 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/f/[t
 
   try {
     if (d.typ === "application/pdf") {
-      const pdf = await pdfMitWasserzeichen(d.inhalt);
-      return new Response(new Uint8Array(pdf), {
+      return new Response(new Uint8Array(d.inhalt), {
         headers: { ...KOPF, "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="Gravurvorschau.pdf"` },
       });
     }
-    const bild = await bildMitWasserzeichen(d.inhalt, d.typ);
+    const bild = await vorschauBild(d.inhalt, d.typ);
     return new Response(new Uint8Array(bild), {
       headers: { ...KOPF, "Content-Type": "image/jpeg", "Content-Disposition": `inline; filename="Gravurvorschau.jpg"` },
     });
