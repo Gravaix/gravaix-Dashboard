@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, Clock, FileText, Mail, Maximize2, PencilLine, Phone, RefreshCw } from "lucide-react";
 import { Entscheidung } from "@/components/freigabe/entscheidung";
 import { NachOben } from "@/components/freigabe/nach-oben";
+import { GravaixLogo } from "@/components/logo";
 import { firmendatenLaden } from "@/lib/angebot/firma";
 import { prisma } from "@/lib/db";
 import { FREIGABE_TYP, ZEIT, abgelaufen } from "@/lib/freigabe/freigabe";
@@ -40,11 +41,8 @@ export default async function FreigabeSeite({ params }: PageProps<"/f/[token]">)
 
       <header className="border-b border-neutral-200/80 bg-white/80 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-5 py-4">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e6c27a] to-[#c3913a] text-lg font-bold text-white shadow-sm">G</span>
-          <span className="leading-tight">
-            <span className="block text-[11px] font-semibold tracking-[0.28em] text-[#a87b2c] uppercase">{firmaName}</span>
-            <span className="block text-sm text-neutral-500">Gravurfreigabe</span>
-          </span>
+          <GravaixLogo className="h-auto w-40 shrink-0 text-neutral-900" />
+          <span className="ml-auto text-sm text-neutral-500">Gravurfreigabe</span>
         </div>
       </header>
 
