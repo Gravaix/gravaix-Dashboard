@@ -66,6 +66,27 @@ const SPEZIAL_NAMEN: Record<string, string> = {
 // Posteingang zuerst, dann eigene Ordner (1, 2, 3 …), System-Ordner am Ende.
 const SPEZIAL_REIHENFOLGE = ["\\Inbox", "", "\\Drafts", "\\Sent", "\\Archive", "\\Junk", "\\Trash"];
 
+/**
+ * Pfadteile ohne führendes „INBOX“: Bei IONOS liegen die eigenen Ordner unter dem Posteingang
+ * („INBOX/4 Rechnungen“), bei anderen Anbietern ganz oben („4 Rechnungen“). Beides zählt gleich.
+ */
+export function ordnerTeile(pfad: string, trenner = "/") {
+  const teile = pfad.split(trenner);
+  return teile.length > 1 && teile[0].toUpperCase() === "INBOX" ? teile.slice(1) : teile;
+}
+
+/** Name des Hauptordners, z. B. „4 Rechnungen“ für „INBOX/4 Rechnungen/2026“. */
+export function hauptName(pfad: string, trenner = "/") {
+  return ordnerTeile(pfad, trenner)[0];
+}
+
+/** Voller Pfad des Hauptordners, z. B. „INBOX/1 Kunden & Anfragen“ für „…/Erledigt“. */
+export function hauptPfad(pfad: string, trenner = "/") {
+  const teile = pfad.split(trenner);
+  const n = teile.length - ordnerTeile(pfad, trenner).length + 1;
+  return teile.slice(0, n).join(trenner);
+}
+
 export async function ordnerListe(): Promise<Ordner[]> {
   const liste = await mitPostfach((c) => c.list({ statusQuery: { messages: true, unseen: true } }));
   return liste
@@ -73,7 +94,7 @@ export async function ordnerListe(): Promise<Ordner[]> {
     .map((o) => ({
       pfad: o.path,
       name: (o.specialUse && SPEZIAL_NAMEN[o.specialUse]) || o.name,
-      tiefe: o.parent.length,
+      tiefe: ordnerTeile(o.path, o.delimiter).length - 1,
       ungelesen: o.status?.unseen ?? 0,
       anzahl: o.status?.messages ?? 0,
       spezial: o.specialUse,
@@ -213,7 +234,7 @@ export async function ansichtListe(art: Ansicht) {
     const ordner = (await c.list())
       .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
       .filter((o) =>
-        art === "unbeantwortet" ? o.parent.length === 0 && /^1\s/.test(o.name) : o.specialUse !== "\\Trash" && o.specialUse !== "\\Junk",
+        art === "unbeantwortet" ? ordnerTeile(o.path, o.delimiter).length === 1 && /^1\s/.test(o.name) : o.specialUse !== "\\Trash" && o.specialUse !== "\\Junk",
       );
     const seit = new Date(Date.now() - UNBEANTWORTET_TAGE * 86_400_000);
     const mails: (MailKopf & { pfad: string })[] = [];
@@ -643,7 +664,7 @@ export async function belegeSuchen(seit: Date, bekannt: Set<string>): Promise<Be
     const ordner = (await c.list())
       .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
       .map((o) => {
-        const haupt = o.path.split(o.delimiter || "/")[0];
+        const haupt = hauptName(o.path, o.delimiter || "/");
         // „2 Lieferanten“ (samt Makito …) als Sicherheitsnetz, falls dort eine Rechnung landet
         return { pfad: o.path, posteingang: o.specialUse === "\\Inbox", rechnungen: /^4\s/.test(haupt), lieferanten: /^2\s/.test(haupt) };
       })
@@ -706,10 +727,15 @@ export async function belegeSuchen(seit: Date, bekannt: Set<string>): Promise<Be
 /** Ordner, aus denen nichts gelernt und in die nie sortiert wird. */
 const NICHT_SORTIEREN = new Set(["\\Inbox", "\\Sent", "\\Drafts", "\\Trash", "\\Junk", "\\Archive", "\\All", "\\Flagged"]);
 
-function sortierbar(o: { flags: Set<string>; specialUse?: string; name: string }) {
+const SYSTEM_NAME = /^(inbox|posteingang|gesendet|gesendete objekte|sent|entwürfe|drafts|spam|junk|papierkorb|gelöschte objekte|trash|archiv|archive)$/i;
+
+function sortierbar(o: { flags: Set<string>; specialUse?: string; name: string; path: string; delimiter: string }) {
   if (o.flags.has("\\Noselect") || o.flags.has("\\NonExistent")) return false;
   if (o.specialUse && NICHT_SORTIEREN.has(o.specialUse)) return false;
-  return !/^(inbox|posteingang|gesendet|gesendete objekte|sent|entwürfe|drafts|spam|junk|papierkorb|gelöschte objekte|trash|archiv|archive)$/i.test(o.name);
+  // Auch nichts in Unterordner von Papierkorb, Spam, Gesendet … (z. B. „Papierkorb/7 Werbung“)
+  const oben = o.path.split(o.delimiter || "/")[0];
+  if (!/^inbox$/i.test(oben) && SYSTEM_NAME.test(oben)) return false;
+  return !SYSTEM_NAME.test(o.name);
 }
 
 /**
@@ -724,7 +750,7 @@ export async function absenderNachOrdner(seit: Date): Promise<{ ordner: string; 
     for (const o of liste.filter(sortierbar)) {
       // „Erledigt“/„Archiv“-Unterordner zählen zum Hauptordner, echte Unterordner wie
       // „2 Lieferanten/Makito“ bleiben eigene Ziele.
-      const haupt = o.path.split(o.delimiter || "/")[0];
+      const haupt = hauptPfad(o.path, o.delimiter || "/");
       const ablage = o.path !== haupt && /erledigt|archiv/i.test(o.name);
       const ziel = ablage && vorhanden.has(haupt) ? haupt : o.path;
       const lock = await c.getMailboxLock(o.path, { readOnly: true });
@@ -797,10 +823,14 @@ export async function hauptOrdner() {
     if (o.flags.has("\\Noselect") || o.flags.has("\\NonExistent")) continue;
     if (o.delimiter) trenner = o.delimiter;
     const t = /^(\d)\s/.exec(o.name);
-    if (t && o.parent.length === 0) nr[Number(t[1])] = o.path;
+    if (t && ordnerTeile(o.path, o.delimiter || "/").length === 1 && sortierbar(o)) nr[Number(t[1])] = o.path;
   }
-  const makito = nr[2] ? liste.find((o) => o.parent.length === 1 && o.parent[0] === nr[2] && /^makito$/i.test(o.name))?.path : undefined;
-  return { nr, makito, trenner, alle: liste.map((o) => o.path) };
+  const makito = nr[2] ? liste.find((o) => o.path.startsWith(nr[2] + (o.delimiter || "/")) && ordnerTeile(o.path, o.delimiter || "/").length === 2 && /^makito$/i.test(o.name))?.path : undefined;
+  // Wo die eigenen Ordner liegen: „INBOX/“ (IONOS) oder ganz oben – neue Ordner kommen dazu
+  const beispiel = Object.values(nr)[0];
+  const basis = beispiel ? beispiel.slice(0, beispiel.length - hauptName(beispiel, trenner).length) : "";
+  // Nur Ordner, in die sortiert werden darf (nie Papierkorb, Spam oder deren Unterordner)
+  return { nr, makito, trenner, basis, alle: liste.filter(sortierbar).map((o) => o.path) };
 }
 
 /** Ordner, in die sortiert werden darf (für die Auswahl bei eigenen Regeln). */
@@ -970,7 +1000,7 @@ export async function versandMailsSuchen(seit: Date, bekannt: Set<string>, max =
     const ordner = (await c.list())
       .filter((o) => !o.flags.has("\\Noselect") && !o.flags.has("\\NonExistent"))
       .map((o) => {
-        const haupt = o.path.split(o.delimiter || "/")[0];
+        const haupt = hauptName(o.path, o.delimiter || "/");
         return {
           pfad: o.path,
           gesendet: o.specialUse === "\\Sent",

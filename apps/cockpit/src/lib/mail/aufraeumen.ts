@@ -23,7 +23,7 @@ export async function ordnerSchritte(haupt?: Haupt) {
   const h = haupt ?? (await hauptOrdner());
   const schritte: Schritt[] = [];
   for (const u of UMBENENNEN) {
-    if (h.nr[u.nr] === u.alt && !h.alle.includes(u.neu)) schritte.push({ text: `„${u.alt}“ umbenennen in „${u.neu}“` });
+    if (h.nr[u.nr] === h.basis + u.alt && !h.alle.includes(h.basis + u.neu)) schritte.push({ text: `„${u.alt}“ umbenennen in „${u.neu}“` });
     else if (!h.nr[u.nr]) schritte.push({ text: `Ordner „${u.neu}“ anlegen` });
   }
   if (!h.nr[2]) schritte.push({ text: "Ordner „2 Lieferanten“ mit Unterordner „Makito“ anlegen" });
@@ -50,17 +50,20 @@ export async function ordnerEinrichten() {
   let h = await hauptOrdner();
   const erledigt: string[] = [];
   for (const u of UMBENENNEN) {
-    if (h.nr[u.nr] === u.alt && !h.alle.includes(u.neu)) {
-      await ordnerUmbenennen(u.alt, u.neu);
-      await pfadeNachziehen(u.alt, u.neu, h.trenner);
+    // Neue Namen neben den vorhandenen Ordnern (bei IONOS unter „INBOX/“)
+    const alt = h.basis + u.alt;
+    const neu = h.basis + u.neu;
+    if (h.nr[u.nr] === alt && !h.alle.includes(neu)) {
+      await ordnerUmbenennen(alt, neu);
+      await pfadeNachziehen(alt, neu, h.trenner);
       erledigt.push(`„${u.alt}“ heißt jetzt „${u.neu}“`);
     } else if (!h.nr[u.nr]) {
-      await ordnerAnlegen(u.neu);
+      await ordnerAnlegen(neu);
       erledigt.push(`„${u.neu}“ angelegt`);
     }
   }
   if (!h.nr[2]) {
-    await ordnerAnlegen("2 Lieferanten");
+    await ordnerAnlegen(`${h.basis}2 Lieferanten`);
     erledigt.push("„2 Lieferanten“ angelegt");
     h = await hauptOrdner();
   }
