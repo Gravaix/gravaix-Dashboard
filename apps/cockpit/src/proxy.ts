@@ -6,7 +6,8 @@ import { getSessionCookie } from "better-auth/cookies";
 // api/auftraege ist ausgenommen, weil der Proxy sonst große Uploads (> 10 MB) abschneidet –
 // die Routen dort prüfen die Anmeldung selbst. f/ und api/f/ sind die öffentlichen Freigabe-Links
 // für Kunden (nur mit geheimem Code, zeigen nur die gewählte Vorschau). Manifest, App-Symbol
-// (icon-app) und sw.js (Push) muss das Handy auch ohne Anmeldung laden können.
+// (icon-app) und sw.js (Push) muss das Handy auch ohne Anmeldung laden können. api/diagnose
+// prüft selbst einen eigenen Schlüssel (DIAGNOSE_TOKEN).
 export function proxy(request: NextRequest) {
   if (!getSessionCookie(request)) {
     return NextResponse.redirect(new URL("/login", request.url));
@@ -15,5 +16,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/auth|api/auftraege|api/f/|f/|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest|sw\\.js).*)"],
+  matcher: ["/((?!login|api/auth|api/auftraege|api/diagnose|api/f/|f/|_next/static|_next/image|favicon.ico|icon|apple-icon|manifest|sw\\.js).*)"],
 };
