@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { heute } from "@/lib/kalender/zeit";
-import { ausPosteingangVerschieben, hauptOrdner, mailsZumPruefen, sortierOrdner, type PruefMail } from "@/lib/mail/imap";
+import { ausPosteingangVerschieben, hauptOrdner, mailsZumPruefen, ordnerTeile, sortierOrdner, type PruefMail } from "@/lib/mail/imap";
 import { gesperrteMails } from "@/lib/mail/regeln";
 import { jsonFragen } from "@/lib/ki/claude";
 
@@ -98,7 +98,7 @@ async function kiOrdner(): Promise<Ordner[]> {
     }),
   ]);
   return alle
-    .filter((pfad) => !pfad.includes(haupt.trenner) || pfad === haupt.makito)
+    .filter((pfad) => ordnerTeile(pfad, haupt.trenner).length === 1 || pfad === haupt.makito)
     .map((pfad) => {
       const name = pfad.split(haupt.trenner).at(-1) ?? pfad;
       const hinweis = ORDNER_HINWEISE.find(([muster]) => muster.test(name))?.[1] ?? "";
