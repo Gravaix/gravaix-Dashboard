@@ -31,7 +31,7 @@ Dieses Repo enthält das interne Gravaix-Cockpit (Phase 1) und später den Onlin
 - Updates laufen automatisch: Merge auf `main` → Server holt sie binnen 5 Minuten (`infra/deploy.sh`, siehe `docs/deployment.md`). Nicht von Hand im Repo-Ordner auf dem Server ändern.
 - `sudo` braucht Celianos Passwort: solche Befehle nicht selbst ausführen, sondern Celiano zum Kopieren geben
 - `infra/.env` enthält Zugangsdaten: nie ausgeben (kein `cat .env`), nur Namen prüfen, z. B. `grep -c '^MAIL_' .env`
-- Cloud-Sitzungen haben keinen SSH-Zugang zum Server – dort nur programmieren, mergen, und Celiano Befehle geben
+- Cloud-Sitzungen haben keinen SSH-Zugang zum Server – dort nur programmieren, mergen, und Celiano Befehle geben. Zustand nachsehen geht dort über `https://cockpit.gravaix.de/api/diagnose` (nur Technik, Schlüssel wird vom Proxy eingesetzt, siehe `docs/diagnose.md`): zuerst dort schauen, statt zu raten
 
 ## Stack
 - Next.js (App Router) + TypeScript

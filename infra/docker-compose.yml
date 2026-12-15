@@ -40,6 +40,11 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      # Diagnose-Adresse für die Fehlersuche (leer = aus). Anleitung: docs/diagnose.md
+      DIAGNOSE_TOKEN: ${DIAGNOSE_TOKEN:-}
+      # Nur zur Anzeige in der Diagnose (der KI-Schlüssel selbst bleibt beim Worker)
+      KI_MODELL: ${KI_MODELL:-}
+      KI_MAX_PRO_TAG: ${KI_MAX_PRO_TAG:-}
     depends_on:
       postgres:
         condition: service_healthy
