@@ -11,7 +11,7 @@ Der Kunde prüft die Gravurvorschau auf einer eigenen Seite und gibt frei oder w
    - **„Kopieren“** kopiert den Link, z. B. für WhatsApp.
 
    Mit **„So sieht es der Kunde“** kannst du die Seite vorher selbst ansehen.
-4. **Der Kunde** sieht eine helle, eigene Seite (nicht das dunkle Cockpit) mit der Vorschau mit Wasserzeichen „GRAVAIX · VORSCHAU“, dazu Produkt, Menge, Gravurtext und Hinweis. Der Preis steht dort nicht. Er hat zwei Möglichkeiten:
+4. **Der Kunde** sieht eine helle, eigene Seite (nicht das dunkle Cockpit) mit deinem Logo und der Vorschau, dazu Produkt, Menge, Gravurtext und Hinweis. Der Preis steht dort nicht. Er hat zwei Möglichkeiten:
    - **Grüner Schieberegler „Zum Freigeben schieben“** (wie beim iPhone): Erst ganz nach rechts geschoben gilt es als Freigabe. Darunter steht, dass er damit Text, Schreibweise und Position bestätigt.
    - **Roter Knopf „Änderung gewünscht“:** Es öffnet sich ein Textfeld, dann tippt er auf „Absenden“.
 
@@ -27,7 +27,7 @@ Der Kunde prüft die Gravurvorschau auf einer eigenen Seite und gibt frei oder w
 - Ein Link gilt 30 Tage. Er funktioniert nur, bis der Kunde einmal entschieden hat.
 - **„Link sperren“** macht einen offenen Link sofort ungültig, z. B. wenn du die falsche Datei verschickt hast.
 - Der Link enthält einen langen Zufallscode, den niemand erraten kann. Über ihn ist nur diese eine Vorschau erreichbar. Andere Aufträge, Kunden oder Preise sieht man darüber nicht.
-- **Wasserzeichen:**
-  - Bilder und SVGs werden auf dem Server zu einem Bild mit fest eingebranntem Wasserzeichen umgewandelt. Das Original bekommt der Kunde nie.
-  - Bei PDFs liegt das Wasserzeichen nur über dem Inhalt. Ein geübter Nutzer könnte es entfernen. Wenn dir der Schutz wichtig ist, schick die Vorschau deshalb als Bild.
+- **Vorschau ohne Wasserzeichen:**
+  - Bilder und SVGs werden auf dem Server in ein Bild (höchstens 1600 Pixel) umgewandelt. Die Originaldatei bekommt der Kunde nicht.
+  - PDFs bekommt der Kunde unverändert. Willst du die Druckdatei nicht herausgeben, lade die Vorschau als Bild hoch.
 - Bekommst du eine Freigabe, wird keine Mail verschickt. Du siehst sie im Cockpit.

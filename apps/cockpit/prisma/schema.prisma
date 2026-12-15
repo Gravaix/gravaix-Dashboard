@@ -185,7 +185,7 @@ enum FreigabeStatus {
   ERSETZT
 }
 
-/// Gravurfreigabe per Link: Der Kunde sieht ohne Login nur die gewählten Dateien (mit Wasserzeichen) und Angaben.
+/// Gravurfreigabe per Link: Der Kunde sieht ohne Login nur die gewählten Dateien und Angaben.
 model Freigabe {
   id            Int            @id @default(autoincrement())
   auftragId     Int
