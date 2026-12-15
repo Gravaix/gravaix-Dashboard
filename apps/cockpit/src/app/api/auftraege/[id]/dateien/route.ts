@@ -18,8 +18,13 @@ export async function POST(request: Request, { params }: RouteContext<"/api/auft
 
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) return new Response("Ungültiger Auftrag", { status: 400 });
+  // Nur der Pfad, keine ganze Adresse: Hinter Caddy steht in request.url „localhost:3000“,
+  // damit landete der Browser nach dem Hochladen auf einer Fehlerseite.
   const zurueck = (extra: Record<string, string>) =>
-    Response.redirect(new URL(`/auftraege/${id}?${new URLSearchParams(extra)}#${extra.foto ? "fotos" : "dateien"}`, request.url), 303);
+    new Response(null, {
+      status: 303,
+      headers: { Location: `/auftraege/${id}?${new URLSearchParams(extra)}#${extra.foto ? "fotos" : "dateien"}` },
+    });
 
   if (Number(request.headers.get("content-length") ?? 0) > MAX_GESAMT + 1024 * 1024) {
     return zurueck({ fehler: "Zu groß: höchstens 60 MB auf einmal." });
