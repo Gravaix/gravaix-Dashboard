@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Check, EyeOff, FileText, Mail, RefreshCw, RotateCcw } from "lucide-react";
-import { belegeJetzt, belegStatus } from "@/app/(cockpit)/belege/actions";
+import { AlertTriangle, Check, EyeOff, FileText, Mail, PlugZap, RefreshCw, RotateCcw, Zap } from "lucide-react";
+import { alleAnLexware, anLexware, belegeJetzt, belegStatus, lexwareAutomatik, lexwareTesten } from "@/app/(cockpit)/belege/actions";
+import { SendenKnopf } from "@/components/belege/senden-knopf";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import type { BelegStatus } from "@/generated/prisma/client";
 import { BELEGE_TAGE } from "@/lib/belege/abholen";
 import { prisma } from "@/lib/db";
+import { MAX_AUF_EINMAL, autoSeit } from "@/lib/lexware/belege";
+import { lexwareEingerichtet } from "@/lib/lexware/client";
 import { groesse, kurzDatum, nachrichtLink } from "@/lib/mail/format";
 import { cn } from "@/lib/utils";
 import { jobStand } from "@/lib/worker/status";
@@ -42,10 +45,14 @@ function StatusKnopf({ id, status, children, titel, variant = "outline" }: { id:
 export default async function BelegePage({ searchParams }: PageProps<"/belege">) {
   const params = await searchParams;
   const ansicht = ANSICHTEN.find((a) => a.status === params.status)?.status ?? "OFFEN";
-  const [belege, anzahl, jobs] = await Promise.all([
+  const verbunden = lexwareEingerichtet();
+  const [belege, anzahl, jobs, auto, schonGesendet, sendbar] = await Promise.all([
     prisma.beleg.findMany({ where: { status: ansicht }, orderBy: [{ datum: ansicht === "OFFEN" ? "asc" : "desc" }, { id: "asc" }], take: 200 }),
     prisma.beleg.groupBy({ by: ["status"], _count: true }),
     jobStand(),
+    autoSeit(),
+    prisma.beleg.count({ where: { lexwareId: { not: null } } }),
+    prisma.beleg.count({ where: { status: "OFFEN", lexwareFehler: null } }),
   ]);
   const zahl = (s: BelegStatus) => anzahl.find((g) => g.status === s)?._count ?? 0;
   const job = jobs.find((j) => j.name === "belege")!;
@@ -54,12 +61,12 @@ export default async function BelegePage({ searchParams }: PageProps<"/belege">)
     <>
       <PageHeader
         title="Belege für Lexware"
-        description={`Rechnungs-PDFs aus dem Postfach (Ordner „4 Rechnungen“ und Rechnungen im Posteingang, letzte ${BELEGE_TAGE} Tage). Hochladen in Lexware, dann hier abhaken.`}
+        description={`Rechnungs-PDFs aus dem Postfach (Ordner „4 Rechnungen“ und Rechnungen im Posteingang, letzte ${BELEGE_TAGE} Tage). ${verbunden ? "Beim Senden landen sie in Lexware unter „Zu prüfen“, gebucht wird dort." : "Hochladen in Lexware, dann hier abhaken."}`}
       />
 
-      {typeof params.meldung === "string" && <p className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm">Postfach geprüft: {params.meldung}.</p>}
+      {typeof params.meldung === "string" && <p className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm">{params.meldung}</p>}
       {typeof params.fehler === "string" && (
-        <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">Postfach nicht erreichbar: {params.fehler}</p>
+        <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{params.fehler}</p>
       )}
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -100,6 +107,8 @@ export default async function BelegePage({ searchParams }: PageProps<"/belege">)
                 <a href={`/api/belege/${b.id}`} target="_blank" rel="noopener" className="text-xs text-brand hover:underline">
                   {b.dateiname} · {groesse(b.groesse)}
                 </a>
+                {b.lexwareAm && b.status === "ERLEDIGT" && <p className="text-xs text-ton-gruen">Vom Cockpit gesendet am {kurzDatum(b.lexwareAm)}</p>}
+                {b.lexwareFehler && b.status === "OFFEN" && <p className="text-xs text-destructive">{b.lexwareFehler}</p>}
               </div>
               <div className="flex w-full justify-end gap-1 sm:w-auto">
                 <Button variant="ghost" size="sm" title="Mail öffnen" nativeButton={false} render={<Link href={nachrichtLink(b.ordner, b.uid)} />}>
@@ -111,8 +120,14 @@ export default async function BelegePage({ searchParams }: PageProps<"/belege">)
                       <EyeOff /> <span className="sr-only sm:not-sr-only">Ignorieren</span>
                     </StatusKnopf>
                     <StatusKnopf id={b.id} status="ERLEDIGT" titel="Ist in Lexware hochgeladen">
-                      <Check /> In Lexware
+                      <Check /> {verbunden ? "Schon drin" : "In Lexware"}
                     </StatusKnopf>
+                    {verbunden && (
+                      <form action={anLexware}>
+                        <input type="hidden" name="id" value={b.id} />
+                        <SendenKnopf>An Lexware</SendenKnopf>
+                      </form>
+                    )}
                   </>
                 ) : (
                   <StatusKnopf id={b.id} status="OFFEN" titel="Wieder auf „noch nicht in Lexware“" variant="ghost">
@@ -123,6 +138,41 @@ export default async function BelegePage({ searchParams }: PageProps<"/belege">)
             </li>
           ))}
         </ul>
+      )}
+
+      {verbunden && (
+        <section className="mt-8 max-w-2xl rounded-2xl bg-card p-4 text-sm ring-1 ring-border">
+          <h2 className="font-medium">Verbindung zu Lexware</h2>
+          <p className="mt-1 text-muted-foreground">
+            {auto
+              ? `Automatik ist an (seit ${kurzDatum(auto)}): Neue Belege gehen alle 10 Minuten von selbst an Lexware. Ältere schickst du per Klick.`
+              : schonGesendet > 0
+                ? "Automatik ist aus: Belege gehen nur raus, wenn du auf „An Lexware“ tippst."
+                : "Teste zuerst die Verbindung und sende dann einen einzelnen Beleg. Klappt das, kannst du hier die Automatik einschalten."}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <form action={lexwareTesten}>
+              <Button type="submit" variant="outline" size="sm">
+                <PlugZap /> Verbindung testen
+              </Button>
+            </form>
+            {(auto || schonGesendet > 0) && (
+              <form action={lexwareAutomatik}>
+                <input type="hidden" name="an" value={auto ? "0" : "1"} />
+                <Button type="submit" variant="outline" size="sm">
+                  <Zap /> {auto ? "Automatik ausschalten" : "Automatik einschalten"}
+                </Button>
+              </form>
+            )}
+            {schonGesendet > 0 && sendbar > 1 && (
+              <form action={alleAnLexware}>
+                <SendenKnopf variant="outline" frage={`${Math.min(sendbar, MAX_AUF_EINMAL)} offene Belege an Lexware senden? Hake vorher ab, was schon drin ist.`}>
+                  {sendbar > MAX_AUF_EINMAL ? `Die ältesten ${MAX_AUF_EINMAL} senden` : `Alle ${sendbar} offenen senden`}
+                </SendenKnopf>
+              </form>
+            )}
+          </div>
+        </section>
       )}
 
       <section className="mt-8 max-w-2xl text-sm">
@@ -144,7 +194,7 @@ export default async function BelegePage({ searchParams }: PageProps<"/belege">)
           </p>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          In Lexware hochladen: im Browser unter Belege → Beleg hochladen, oder am iPhone das PDF über „Teilen“ an die Lexware-App schicken. Die Mail
+          Von Hand in Lexware hochladen: im Browser unter Belege → Beleg hochladen, oder am iPhone das PDF über „Teilen“ an die Lexware-App schicken. Die Mail
           bleibt dabei unverändert im Postfach.
         </p>
       </section>
