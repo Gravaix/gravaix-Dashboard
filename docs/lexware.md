@@ -79,6 +79,8 @@ Teilt deine Ausgaben aus Lexware automatisch ein: **Fixkosten** (Abos, Versicher
 
 - Falsch eingeordnet? Unten unter „Einordnung ändern“ die richtige Kostenart wählen. Das gilt auch
   für künftige Belege dieses Lieferanten in dieser Kategorie.
-- Feste Kosten ohne Beleg in Lexware (z. B. Miete) trägst du oben von Hand ein.
+- Was du in Lexware ohne Beleg direkt am Bankumsatz buchst (z. B. Miete), gibt die Schnittstelle
+  nicht heraus. Trag es unter „Kosten ohne Beleg“ mit Startmonat ein, dann zählt es auf der Seite
+  „Kosten“ und unter „Ziele“ mit. Endet es, den letzten Monat eintragen statt löschen.
 - Ein Abo gilt als fix, sobald es in mindestens zwei Monaten bezahlt wurde. Bleibt die Zahlung
   aus, steht es unter „Nicht mehr aktiv“ und zählt nicht mehr mit.
