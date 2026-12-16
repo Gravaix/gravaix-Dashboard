@@ -19,6 +19,9 @@ export class LexwareNichtEingerichtet extends Error {
 /** Liegt an der Verbindung (Schlüssel, Tarif, Netz, Überlast): später noch mal versuchen. */
 export class LexwareVerbindung extends Error {}
 
+/** Zu viele Anfragen auf einmal */
+class LexwareBremst extends LexwareVerbindung {}
+
 /** Liegt an dieser einen Datei: noch mal versuchen hilft nicht. */
 export class BelegAbgelehnt extends Error {}
 
@@ -52,9 +55,21 @@ async function anfrage(pfad: string, init: RequestInit = {}) {
   if (s === 401) throw new LexwareVerbindung("Lexware nimmt den API-Schlüssel nicht an (falsch eingetragen oder abgelaufen)");
   if (s === 402) throw new LexwareVerbindung("Lexware meldet ein Problem mit dem Vertrag – die Schnittstelle braucht den Tarif XL");
   if (s === 403) throw new LexwareVerbindung("Dem API-Schlüssel fehlt die Berechtigung dafür – in Lexware einen neuen mit vollen Rechten erstellen");
-  if (s === 429) throw new LexwareVerbindung("Zu viele Anfragen an Lexware – bitte in ein paar Minuten noch mal versuchen");
+  if (s === 429) throw new LexwareBremst("Zu viele Anfragen an Lexware – bitte in ein paar Minuten noch mal versuchen");
   if (s === 400 || s === 406 || s === 413 || s === 415) throw new BelegAbgelehnt(`Lexware nimmt die Datei nicht an (Fehler ${s})`);
   throw new LexwareVerbindung(`Lexware antwortet mit Fehler ${s} – bitte später noch mal versuchen`);
+}
+
+/** Daten lesen. Bremst Lexware (429), zweimal kurz warten und wiederholen. */
+export async function lexwareLesen<T>(pfad: string): Promise<T> {
+  for (let versuch = 0; ; versuch++) {
+    try {
+      return (await (await anfrage(pfad)).json()) as T;
+    } catch (f) {
+      if (!(f instanceof LexwareBremst) || versuch >= 2) throw f;
+      await new Promise((r) => setTimeout(r, 3000 * (versuch + 1)));
+    }
+  }
 }
 
 /** Verbindungstest: Firmenname des verbundenen Kontos. */

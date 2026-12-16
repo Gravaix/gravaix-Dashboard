@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { euroZuCent } from "@/lib/auftrag/geld";
 import { prisma } from "@/lib/db";
+import { zahlenAbgleichen } from "@/lib/lexware/zahlen";
 import { istTag } from "@/lib/kalender/zeit";
 import { getSession } from "@/lib/session";
+import { jobLaufen } from "@/lib/worker/status";
 import { istArt } from "@/lib/ziele/termin-arten";
 import { planTermineNachziehen } from "@/lib/ziele/termine";
 import { MONATE, istJahr } from "@/lib/ziele/umsatz";
@@ -111,4 +113,14 @@ export async function terminLoeschen(form: FormData) {
   await planTermineNachziehen();
   termineNeuLaden();
   redirect("/ziele/termine");
+}
+
+/** Nicht auf den Worker warten: Umsatz und Ausgaben jetzt aus Lexware holen. */
+export async function lexwareZahlenJetzt(form: FormData) {
+  await angemeldet();
+  const jahr = Number(form.get("jahr"));
+  await jobLaufen("zahlen", async () => `${await zahlenAbgleichen()} Einnahmen- und Ausgabenbelege abgeglichen`);
+  revalidatePath("/ziele");
+  revalidatePath("/");
+  redirect(istJahr(jahr) ? `/ziele?jahr=${jahr}` : "/ziele");
 }

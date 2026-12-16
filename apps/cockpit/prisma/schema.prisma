@@ -450,6 +450,24 @@ model LexwareEinstellung {
   @@map("lexware_einstellung")
 }
 
+/// Eine Einnahme oder Ausgabe aus Lexware (nur Beträge) für „Ziele & Umsatz“. Wird laufend abgeglichen.
+model LexwareZahl {
+  /// Beleg-ID in Lexware
+  id         String @id
+  typ        String
+  status     String
+  jahr       Int
+  monat      Int
+  bruttoCent Int
+  /// zählt für Umsatz und Ausgaben; bis 2026 (Kleinunternehmer) gleich brutto
+  nettoCent  Int
+  offenCent  Int    @default(0)
+  geaendert  String
+
+  @@index([jahr, monat])
+  @@map("lexware_zahl")
+}
+
 /// Lebenszeichen des Workers: wann lief welche Aufgabe zuletzt, und ging es gut?
 model WorkerJob {
   name        String   @id
