@@ -450,7 +450,23 @@ model LexwareEinstellung {
   @@map("lexware_einstellung")
 }
 
-/// Eine Einnahme oder Ausgabe aus Lexware (nur Beträge) für „Ziele & Umsatz“. Wird laufend abgeglichen.
+/// Einordnung eines Kostenpostens (Lieferant + Kategorie) oder ein von Hand eingetragener Fixkostenposten
+model KostenPosten {
+  /// „lieferant|kategorie“ oder „manuell:…“
+  schluessel  String   @id
+  name        String
+  /// FIX, VARIABEL, SONSTIGE, INVESTITION; leer = automatisch
+  art         String?
+  /// Abstand der Zahlungen in Monaten (1, 3, 6, 12); leer = automatisch
+  rhythmus    Int?
+  /// Betrag je Zahlung, nur bei Posten von Hand
+  manuellCent Int?
+  updatedAt   DateTime @updatedAt
+
+  @@map("kosten_posten")
+}
+
+/// Eine Einnahme oder Ausgabe aus Lexware für „Ziele & Umsatz“. Wird laufend abgeglichen.
 model LexwareZahl {
   /// Beleg-ID in Lexware
   id         String @id
@@ -463,6 +479,10 @@ model LexwareZahl {
   nettoCent  Int
   offenCent  Int    @default(0)
   geaendert  String
+  /// Nur bei Ausgaben, für die Kostenübersicht
+  lieferant  String?
+  /// Nur bei Ausgaben: [{ kategorie, gruppe, cent }] aus Lexware, zusammen = nettoCent
+  posten     Json?
 
   @@index([jahr, monat])
   @@map("lexware_zahl")
