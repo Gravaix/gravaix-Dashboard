@@ -33,6 +33,12 @@ Später erneuern geht mit demselben Befehl.
 3. Bei **einem** Beleg auf **An Lexware** tippen und in Lexware unter „Zu prüfen“ nachsehen.
 4. Passt alles, den Rest einzeln senden oder **Alle … offenen senden**.
 
+## Beträge in der Liste
+
+Der Betrag rechts am Beleg wird aus dem PDF gelesen und hilft dir beim Vergleichen mit den
+Bankumsätzen. Bei eingescannten Rechnungen steht dort „Betrag siehe PDF“. Maßgeblich ist immer
+das PDF: In Lexware werden Betrag und Steuer getrennt davon erfasst.
+
 ## Automatik
 
 Nach dem ersten gesendeten Beleg erscheint **Automatik einschalten**. Dann schickt der Worker
