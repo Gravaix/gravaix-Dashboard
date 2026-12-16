@@ -1,10 +1,12 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { lexwareMonate, type LexwareMonat } from "@/lib/lexware/zahlen";
 import { berlinTeile, berlinZuDate } from "@/lib/kalender/zeit";
 
 // Umsatz: Plan (Tabelle umsatz_monat) gegen Ist.
-// Ist = erledigte Aufträge (Preis netto, Monat des Erledigt-Datums) + Korrektur von Hand.
-// Später (Lexware-Anbindung) kommen hier die echten Rechnungen dazu.
+// Ist = Einnahmen aus Lexware (Rechnungsdatum) + Korrektur von Hand.
+// Ohne Lexware: erledigte Aufträge (Preis netto, Monat des Erledigt-Datums) + Korrektur.
+// Nie beides zusammen, sonst zählt ein Auftrag mit Rechnung doppelt.
 
 export { MONATE, MONATE_KURZ } from "@/lib/ziele/monate";
 
@@ -15,6 +17,8 @@ export type UmsatzMonatDaten = {
   monat: number; // 1–12
   zielCent: number;
   boardCent: number;
+  /** Zahlen aus Lexware; null = nicht verbunden oder Jahr vor 2026 */
+  lexware: LexwareMonat | null;
   korrekturCent: number;
   istCent: number;
   auftraege: number;
@@ -35,7 +39,8 @@ export function stichtag(jetzt = new Date()) {
 
 /** Plan und Ist für alle zwölf Monate eines Jahres. */
 export async function umsatzJahr(jahr: number): Promise<UmsatzMonatDaten[]> {
-  const [plan, erledigt] = await Promise.all([
+  const [lexware, plan, erledigt] = await Promise.all([
+    lexwareMonate(jahr),
     prisma.umsatzMonat.findMany({ where: { jahr } }),
     prisma.auftrag.findMany({
       where: {
@@ -52,6 +57,7 @@ export async function umsatzJahr(jahr: number): Promise<UmsatzMonatDaten[]> {
       monat: i + 1,
       zielCent: p?.zielCent ?? 0,
       boardCent: 0,
+      lexware: lexware?.[i] ?? null,
       korrekturCent: p?.korrekturCent ?? 0,
       istCent: 0,
       auftraege: 0,
@@ -65,7 +71,7 @@ export async function umsatzJahr(jahr: number): Promise<UmsatzMonatDaten[]> {
     if (a.preisCent === null) m.ohnePreis++;
     else m.boardCent += a.preisCent;
   }
-  for (const m of monate) m.istCent = m.boardCent + m.korrekturCent;
+  for (const m of monate) m.istCent = (m.lexware ? m.lexware.umsatzCent : m.boardCent) + m.korrekturCent;
   return monate;
 }
 

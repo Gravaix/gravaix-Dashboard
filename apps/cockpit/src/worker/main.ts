@@ -14,6 +14,7 @@
 // Einmal alles laufen lassen und beenden (zum Testen):  npm run worker -- --einmal
 import { belegeAbholen } from "@/lib/belege/abholen";
 import { prisma } from "@/lib/db";
+import { zahlenAbgleichen } from "@/lib/lexware/zahlen";
 import { automatischSenden } from "@/lib/lexware/belege";
 import { lexwareEingerichtet } from "@/lib/lexware/client";
 import { deadlinesAbgleichen } from "@/lib/kalender/deadlines";
@@ -46,6 +47,10 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
     if (!r) return "Automatik aus – Belege gehen nur per Klick raus";
     const fehler = r.fehler ? `, ${r.fehler} nicht angenommen (Grund steht am Beleg)` : "";
     return `${r.gesendet === 1 ? "1 Beleg" : `${r.gesendet} Belege`} gesendet${fehler}`;
+  },
+  async zahlen() {
+    if (!lexwareEingerichtet()) return "Lexware nicht verbunden – übersprungen";
+    return `${await zahlenAbgleichen()} Einnahmen- und Ausgabenbelege abgeglichen`;
   },
   async kalender() {
     try {

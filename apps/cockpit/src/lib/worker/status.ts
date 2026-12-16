@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 export const JOBS = {
   belege: { name: "Belege abholen", alleMinuten: 10 },
   lexware: { name: "Belege an Lexware", alleMinuten: 10 },
+  zahlen: { name: "Umsatz aus Lexware", alleMinuten: 360 },
   kalender: { name: "Kalender abgleichen", alleMinuten: 360 },
   tagesplan: { name: "Tagesplan im Kalender", alleMinuten: 30 },
   sortieren: { name: "Posteingang sortieren", alleMinuten: 10 },

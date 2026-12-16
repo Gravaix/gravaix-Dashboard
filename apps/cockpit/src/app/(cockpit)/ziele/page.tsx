@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, BarChart3, CalendarClock, Gauge, Pencil, Table2, Target, TrendingUp, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, Gauge, Pencil, RefreshCw, Scale, Table2, Target, TrendingUp, type LucideIcon } from "lucide-react";
+import { lexwareZahlenJetzt } from "@/app/(cockpit)/ziele/actions";
 import { Symbol, type Ton } from "@/components/ton";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { EinnahmenAusgaben } from "@/components/ziele/einnahmen-ausgaben";
 import { Fortschritt } from "@/components/ziele/fortschritt";
 import { KennzahlenBlock } from "@/components/ziele/kennzahlen-block";
 import { TerminListe } from "@/components/ziele/termin-liste";
 import { UmsatzDiagramm } from "@/components/ziele/umsatz-diagramm";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
+import { lexwareEingerichtet } from "@/lib/lexware/client";
+import { jobStand } from "@/lib/worker/status";
 import { heute as heuteTag } from "@/lib/kalender/zeit";
 import { cn } from "@/lib/utils";
 import { kennzahlenJahr } from "@/lib/ziele/kennzahlen";
@@ -73,16 +77,19 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
   const jahr = istJahr(gewaehlt) ? gewaehlt : heute.jahr;
 
   const tag = heuteTag();
-  const [monate, jahre, kennzahlen, termine] = await Promise.all([
+  const [monate, jahre, kennzahlen, termine, jobs] = await Promise.all([
     umsatzJahr(jahr),
     planJahre(heute.jahr),
     kennzahlenJahr(jahr, heute),
     naechsteTermine(tag, 4),
+    jobStand(),
   ]);
   const terminListe = [...termine.ueberfaellig, ...termine.kommend];
   if (!jahre.includes(jahr)) jahre.push(jahr);
 
   const istLaufend = jahr === heute.jahr;
+  const mitLexware = monate.some((m) => m.lexware);
+  const abgleich = jobs.find((j) => j.name === "zahlen")!;
   const zielJahr = summe(monate, "zielCent");
   const istJahrCent = summe(monate, "istCent");
   const sollHeute = zielBisHeute(monate, jahr, heute);
@@ -109,10 +116,24 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
             </Link>
           ))}
         </nav>
-        <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/ziele/bearbeiten?jahr=${jahr}`} />}>
-          <Pencil /> Ziele & Korrekturen
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {lexwareEingerichtet() && (
+            <form action={lexwareZahlenJetzt}>
+              <input type="hidden" name="jahr" value={jahr} />
+              <Button type="submit" variant="outline" size="sm" title="Läuft sonst automatisch alle 6 Stunden">
+                <RefreshCw /> Lexware abgleichen
+              </Button>
+            </form>
+          )}
+          <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/ziele/bearbeiten?jahr=${jahr}`} />}>
+            <Pencil /> Ziele & Korrekturen
+          </Button>
+        </div>
       </div>
+
+      {lexwareEingerichtet() && abgleich.ok === false && (
+        <p className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">Lexware-Abgleich fehlgeschlagen: {abgleich.meldung}</p>
+      )}
 
       {warnung && (
         <p className="mb-4 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm">
@@ -217,6 +238,12 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
           />
         </Kachel>
 
+        {mitLexware && (
+          <Kachel titel={`Einnahmen und Ausgaben ${jahr}`} icon={Scale} ton="gruen" className="md:col-span-2">
+            <EinnahmenAusgaben monate={monate} bisMonat={istLaufend ? heute.monat : jahr < heute.jahr ? 12 : 0} stand={abgleich.letzterLauf} />
+          </Kachel>
+        )}
+
         <Kachel titel={`Kennzahlen ${jahr}`} icon={Gauge} ton="gruen" className="md:col-span-2">
           <KennzahlenBlock k={kennzahlen} />
           <p className="text-xs text-muted-foreground">
@@ -232,7 +259,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
                 <tr className="border-b text-right">
                   <th className="py-2 text-left font-medium">Monat</th>
                   <th className="py-2 font-medium">Ziel</th>
-                  <th className="py-2 font-medium">Aufträge</th>
+                  <th className="py-2 font-medium">{mitLexware ? "Lexware" : "Aufträge"}</th>
                   <th className="py-2 font-medium">Korrektur</th>
                   <th className="py-2 font-medium">Ist</th>
                   <th className="py-2 font-medium">Erreicht</th>
@@ -250,7 +277,18 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
                       </td>
                       <td className="py-2">{m.zielCent ? centZuEuroRund(m.zielCent) : "–"}</td>
                       <td className="py-2">
-                        {m.auftraege ? (
+                        {m.lexware ? (
+                          m.lexware.einnahmenBelege ? (
+                            <>
+                              {centZuEuroRund(m.lexware.umsatzCent)}
+                              <span className="block text-xs text-muted-foreground">
+                                {m.lexware.einnahmenBelege === 1 ? "1 Beleg" : `${m.lexware.einnahmenBelege} Belege`}
+                              </span>
+                            </>
+                          ) : (
+                            "–"
+                          )
+                        ) : m.auftraege ? (
                           <>
                             {centZuEuroRund(m.boardCent)}
                             <span className="block text-xs text-muted-foreground">
@@ -272,7 +310,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
                 <tr className="border-t text-right font-medium">
                   <td className="py-2 text-left">Summe</td>
                   <td className="py-2">{centZuEuroRund(zielJahr)}</td>
-                  <td className="py-2">{centZuEuroRund(summe(monate, "boardCent"))}</td>
+                  <td className="py-2">{centZuEuroRund(mitLexware ? monate.reduce((s, m) => s + (m.lexware?.umsatzCent ?? 0), 0) : summe(monate, "boardCent"))}</td>
                   <td className="py-2">{centZuEuroRund(summe(monate, "korrekturCent"))}</td>
                   <td className="py-2">{centZuEuroRund(istJahrCent)}</td>
                   <td className="py-2">{prozent(istJahrCent, zielJahr) === null ? "–" : `${prozent(istJahrCent, zielJahr)} %`}</td>
@@ -281,9 +319,11 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
             </table>
           </div>
           <p className="text-xs text-muted-foreground">
-            Ist = erledigte Aufträge (Preis netto, im Monat, in dem sie auf „Erledigt“ gesetzt wurden) plus Korrektur von Hand.
-            {ohnePreis === 1 && " 1 erledigter Auftrag hat noch keinen Preis und zählt nicht mit."}
-            {ohnePreis > 1 && ` ${ohnePreis} erledigte Aufträge haben noch keinen Preis und zählen nicht mit.`}
+            {mitLexware
+              ? "Ist = Rechnungen und Einnahmen aus Lexware (nach Belegdatum, auch noch nicht bezahlte) plus Korrektur von Hand. Entwürfe und Stornos zählen nicht."
+              : "Ist = erledigte Aufträge (Preis netto, im Monat, in dem sie auf „Erledigt“ gesetzt wurden) plus Korrektur von Hand."}
+            {!mitLexware && ohnePreis === 1 && " 1 erledigter Auftrag hat noch keinen Preis und zählt nicht mit."}
+            {!mitLexware && ohnePreis > 1 && ` ${ohnePreis} erledigte Aufträge haben noch keinen Preis und zählen nicht mit.`}
           </p>
         </Kachel>
       </div>

@@ -35,7 +35,7 @@ export default async function ZieleBearbeitenPage({ searchParams }: PageProps<"/
     <>
       <PageHeader
         title={`Ziele ${jahr}`}
-        description="Umsatzziel pro Monat (netto). Korrektur = Umsatz, der nicht im Auftragsboard steht, z. B. Barverkauf auf dem Markt – mit Minus auch zum Abziehen. Marketing = Ausgaben für Werbung im Monat (netto)."
+        description="Umsatzziel pro Monat (netto). Korrektur = Umsatz, der weder in Lexware noch im Auftragsboard steht, z. B. ein vergessener Barverkauf – mit Minus auch zum Abziehen. Marketing = Ausgaben für Werbung im Monat (netto)."
       />
       <ZieleFormular aktion={zieleSpeichern} jahr={jahr} zeilen={zeilen} />
     </>

@@ -56,3 +56,17 @@ PDF dabei sein, das kein Beleg ist. Das löschst du dann in Lexware unter „Zu 
   und **Schon drin** tippen.
 - **Doppelt gesendet?** Dieselbe Datei erkennt Lexware wieder und legt sie nicht noch mal an.
   Eine Rechnung, die du als anderes PDF oder Foto hochgeladen hast, erkennt es nicht.
+
+## Umsatz und Ausgaben unter „Ziele“
+
+Das Cockpit liest alle 6 Stunden die Belege ab 2026 aus Lexware (nur lesen, in Lexware ändert
+sich nichts). Sofort geht es mit **Ziele → Lexware abgleichen**. Gespeichert werden nur Beträge
+und Datum, keine Namen.
+
+- **Einnahmen** = Rechnungen und Einnahmenbelege (SumUp, eBay …) minus Gutschriften, nach
+  Belegdatum, auch wenn sie noch nicht bezahlt sind.
+- **Ausgaben** = Eingangsrechnungen minus Gutschriften.
+- Nicht dabei: Entwürfe, Stornos, Abschlagsrechnungen (der Betrag steht in der Schlussrechnung)
+  und Belege unter „Zu prüfen“.
+- Erledigte Aufträge zählen ab 2026 nicht zusätzlich, sonst wäre der Umsatz doppelt.
+- Bis Ende 2026 sind es die vollen Beträge (Kleinunternehmer), ab 2027 die Nettobeträge.
