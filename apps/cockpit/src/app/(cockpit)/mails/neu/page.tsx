@@ -103,8 +103,8 @@ export default async function NeueMailPage({ searchParams }: PageProps<"/mails/n
               `${f.version > 1 ? "hier ist die überarbeitete Vorschau Ihrer Gravur" : "Ihre Gravurvorschau ist fertig"}:\n\n` +
               `${freigabeLink(f.token)}\n\n` +
               `Schauen Sie sich alles in Ruhe an. Wenn es Ihnen gefällt, geben Sie die Gravur direkt auf der Seite frei. ` +
-              `Möchten Sie noch etwas ändern, schreiben Sie es mir einfach dort.\n\n` +
-              `Sobald Ihre Freigabe da ist, beginne ich mit der Fertigung.\n\n` +
+              `Möchten Sie noch etwas ändern, schreiben Sie es uns einfach dort.\n\n` +
+              `Sobald Ihre Freigabe da ist, beginnen wir mit der Produktion.\n\n` +
               `Mit freundlichen Grüßen\n${firma.inhaber || firma.name}\n`,
           }}
         />
