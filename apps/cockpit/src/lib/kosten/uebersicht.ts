@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
-import type { Art } from "@/lib/kosten/arten";
+import { istArt, type Art } from "@/lib/kosten/arten";
 import { lexwareAusgaben } from "@/lib/lexware/zahlen";
 
 // Kosten aus Lexware, eingeteilt in fix, variabel, sonstige und Anschaffungen.
@@ -69,7 +69,29 @@ function rhythmusSchaetzen(zahlMonate: number[]) {
   return abstand >= 10 ? 12 : abstand >= 5 ? 6 : abstand >= 2.5 ? 3 : 1;
 }
 
-type Einordnung = { schluessel: string; name: string; art: string | null; rhythmus: number | null; manuellCent: number | null };
+type Einordnung = {
+  schluessel: string;
+  name: string;
+  art: string | null;
+  rhythmus: number | null;
+  manuellCent: number | null;
+  abMonat: string | null;
+  bisMonat: string | null;
+};
+
+const alsZahl = (monat: string) => Number(monat.slice(0, 4)) * 12 + Number(monat.slice(5, 7));
+
+/** Zahlungen eines Postens von Hand im Jahr, je Monat – nur bis zum laufenden Monat. */
+export function zahlungenVonHand(r: Einordnung, jahr: number, heute: { jahr: number; monat: number }) {
+  return Array.from({ length: 12 }, (_, i) => {
+    const m = jahr * 12 + i + 1;
+    if (r.manuellCent === null || !r.abMonat || m > heute.jahr * 12 + heute.monat) return 0;
+    const seitStart = m - alsZahl(r.abMonat);
+    if (seitStart < 0 || (r.bisMonat && m > alsZahl(r.bisMonat))) return 0;
+    const faellig = r.rhythmus ? seitStart % r.rhythmus === 0 : seitStart === 0;
+    return faellig ? r.manuellCent : 0;
+  });
+}
 
 export function auswerten(ausgaben: Ausgabe[], regeln: Einordnung[], jahr: number, heute: { jahr: number; monat: number }) {
   const gruppen = new Map<string, Ausgabe[]>();
@@ -118,6 +140,12 @@ export function auswerten(ausgaben: Ausgabe[], regeln: Einordnung[], jahr: numbe
   }
   for (const r of regeln) {
     if (r.manuellCent === null) continue;
+    const art = istArt(r.art) ? r.art : "FIX";
+    const monate = zahlungenVonHand(r, jahr, heute);
+    const summeCent = monate.reduce((s, c) => s + c, 0);
+    const belege = monate.filter(Boolean).length;
+    if (belege) eintraege.push({ schluessel: r.schluessel, name: r.name, kategorie: `${r.name} (von Hand)`, art, vonHand: true, rhythmus: r.rhythmus ?? 1, monate, summeCent, belege });
+    if (art !== "FIX" || r.rhythmus === 0) continue;
     const rhythmus = r.rhythmus ?? 1;
     fix.push({
       schluessel: r.schluessel,
@@ -128,7 +156,7 @@ export function auswerten(ausgaben: Ausgabe[], regeln: Einordnung[], jahr: numbe
       proJahrCent: Math.round((r.manuellCent * 12) / rhythmus),
       zuletzt: null,
       manuell: true,
-      aktiv: true,
+      aktiv: !r.bisMonat || alsZahl(r.bisMonat) >= jetzt,
     });
   }
   eintraege.sort((a, b) => b.summeCent - a.summeCent);
@@ -136,7 +164,15 @@ export function auswerten(ausgaben: Ausgabe[], regeln: Einordnung[], jahr: numbe
   return { eintraege, fix };
 }
 
+/** Ausgaben ohne Beleg je Monat – für „Ziele & Umsatz“. */
+export async function kostenVonHand(jahr: number, heute: { jahr: number; monat: number }) {
+  const regeln = await prisma.kostenPosten.findMany({ where: { manuellCent: { not: null } } });
+  const je = regeln.map((r) => zahlungenVonHand(r, jahr, heute));
+  return Array.from({ length: 12 }, (_, i) => je.reduce((s, m) => s + m[i], 0));
+}
+
 export async function kostenLaden(jahr: number, heute: { jahr: number; monat: number }) {
   const [ausgaben, regeln] = await Promise.all([lexwareAusgaben(), prisma.kostenPosten.findMany()]);
-  return { ...auswerten(ausgaben, regeln, jahr, heute), jahre: [...new Set([...ausgaben.map((a) => a.jahr), heute.jahr])].sort((a, b) => a - b) };
+  const vonHand = regeln.filter((r) => r.manuellCent !== null).sort((a, b) => a.name.localeCompare(b.name, "de"));
+  return { ...auswerten(ausgaben, regeln, jahr, heute), vonHand, jahre: [...new Set([...ausgaben.map((a) => a.jahr), heute.jahr])].sort((a, b) => a - b) };
 }

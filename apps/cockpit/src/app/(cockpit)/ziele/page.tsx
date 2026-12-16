@@ -13,6 +13,7 @@ import { UmsatzDiagramm } from "@/components/ziele/umsatz-diagramm";
 import { centZuEuroRund } from "@/lib/auftrag/geld";
 import { lexwareEingerichtet } from "@/lib/lexware/client";
 import { jobStand } from "@/lib/worker/status";
+import { kostenVonHand } from "@/lib/kosten/uebersicht";
 import { heute as heuteTag } from "@/lib/kalender/zeit";
 import { cn } from "@/lib/utils";
 import { kennzahlenJahr } from "@/lib/ziele/kennzahlen";
@@ -77,12 +78,13 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
   const jahr = istJahr(gewaehlt) ? gewaehlt : heute.jahr;
 
   const tag = heuteTag();
-  const [monate, jahre, kennzahlen, termine, jobs] = await Promise.all([
+  const [monate, jahre, kennzahlen, termine, jobs, vonHand] = await Promise.all([
     umsatzJahr(jahr),
     planJahre(heute.jahr),
     kennzahlenJahr(jahr, heute),
     naechsteTermine(tag, 4),
     jobStand(),
+    kostenVonHand(jahr, heute),
   ]);
   const terminListe = [...termine.ueberfaellig, ...termine.kommend];
   if (!jahre.includes(jahr)) jahre.push(jahr);
@@ -240,7 +242,7 @@ export default async function ZielePage({ searchParams }: PageProps<"/ziele">) {
 
         {mitLexware && (
           <Kachel titel={`Einnahmen und Ausgaben ${jahr}`} icon={Scale} ton="gruen" className="md:col-span-2">
-            <EinnahmenAusgaben monate={monate} bisMonat={istLaufend ? heute.monat : jahr < heute.jahr ? 12 : 0} stand={abgleich.letzterLauf} />
+            <EinnahmenAusgaben monate={monate} vonHand={vonHand} bisMonat={istLaufend ? heute.monat : jahr < heute.jahr ? 12 : 0} stand={abgleich.letzterLauf} />
           </Kachel>
         )}
 

@@ -1,13 +1,13 @@
-import { CalendarSync, Coins, Table2, Tags, type LucideIcon } from "lucide-react";
+import { CalendarSync, Coins, Pencil, Table2, Tags, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import { Einordnung } from "@/components/kosten/einordnung";
-import { FixpostenFormular, FixpostenLoeschen } from "@/components/kosten/fixposten-formular";
+import { PostenFormular } from "@/components/kosten/posten-formular";
 import { PageHeader } from "@/components/page-header";
 import { Symbol, type Ton } from "@/components/ton";
-import { centZuEuro, centZuEuroRund } from "@/lib/auftrag/geld";
-import { ARTEN, RHYTHMEN, type Art } from "@/lib/kosten/arten";
+import { centZuEingabe, centZuEuro, centZuEuroRund } from "@/lib/auftrag/geld";
+import { ARTEN, EINMALIG, RHYTHMEN, type Art } from "@/lib/kosten/arten";
 import { kostenLaden, type Fixposten } from "@/lib/kosten/uebersicht";
 import { cn } from "@/lib/utils";
 import { jobStand } from "@/lib/worker/status";
@@ -17,6 +17,8 @@ import { istJahr, stichtag, summe, umsatzJahr } from "@/lib/ziele/umsatz";
 export const metadata: Metadata = { title: "Kosten" };
 
 const rhythmusName = (m: number) => RHYTHMEN.find((r) => r.monate === m)?.name ?? `alle ${m} Monate`;
+
+const monatText = (m: string | null) => (m ? `${MONATE_KURZ[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}` : "–");
 
 function Kachel({ titel, icon, ton, children }: { titel: string; icon: LucideIcon; ton: Ton; children: React.ReactNode }) {
   return (
@@ -52,7 +54,6 @@ function FixZeile({ f }: { f: Fixposten }) {
       </td>
       <td className="py-2 pl-2">{centZuEuro(f.proMonatCent)}</td>
       <td className="py-2 pl-2">{centZuEuroRund(f.proJahrCent)}</td>
-      <td className="w-8 py-1">{f.manuell && <FixpostenLoeschen schluessel={f.schluessel} name={f.name} />}</td>
     </tr>
   );
 }
@@ -62,7 +63,7 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
   const heute = stichtag();
   const gewaehlt = Number(params.jahr);
   const jahr = istJahr(gewaehlt) ? gewaehlt : heute.jahr;
-  const [{ eintraege, fix, jahre }, umsatz, jobs] = await Promise.all([kostenLaden(jahr, heute), umsatzJahr(jahr), jobStand()]);
+  const [{ eintraege, fix, vonHand, jahre }, umsatz, jobs] = await Promise.all([kostenLaden(jahr, heute), umsatzJahr(jahr), jobStand()]);
   const abgleich = jobs.find((j) => j.name === "zahlen")!;
 
   const aktiv = fix.filter((f) => f.aktiv);
@@ -70,6 +71,7 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
   const fixMonat = aktiv.reduce((s, f) => s + f.proMonatCent, 0);
   const fixJahr = aktiv.reduce((s, f) => s + f.proJahrCent, 0);
   const umsatzCent = summe(umsatz, "istCent");
+  const diesenMonat = `${heute.jahr}-${String(heute.monat).padStart(2, "0")}`;
   const proArt = (art: Art) => eintraege.filter((e) => e.art === art);
   const jahresSumme = (art: Art) => proArt(art).reduce((s, e) => s + e.summeCent, 0);
   const gesamt = eintraege.reduce((s, e) => s + e.summeCent, 0);
@@ -116,7 +118,6 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
               <th className="py-2 text-left font-medium">Posten</th>
               <th className="w-24 py-2 font-medium">pro Monat</th>
               <th className="w-20 py-2 font-medium">pro Jahr</th>
-              <th className="w-8" />
             </tr>
           </thead>
           <tbody>
@@ -125,7 +126,7 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
             ))}
             {!aktiv.length && (
               <tr>
-                <td colSpan={4} className="py-4 text-center text-muted-foreground">
+                <td colSpan={3} className="py-4 text-center text-muted-foreground">
                   Noch keine festen Kosten erkannt.
                 </td>
               </tr>
@@ -136,7 +137,6 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
               <td className="py-2 text-left">Summe</td>
               <td className="py-2 pl-2">{centZuEuro(fixMonat)}</td>
               <td className="py-2 pl-2">{centZuEuroRund(fixJahr)}</td>
-              <td />
             </tr>
           </tfoot>
         </table>
@@ -148,7 +148,6 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
                 <col />
                 <col className="w-24" />
                 <col className="w-20" />
-                <col className="w-8" />
               </colgroup>
               <tbody>
                 {beendet.map((f) => (
@@ -158,10 +157,43 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
             </table>
           </details>
         )}
-        <h3 className="mt-4 text-sm font-medium">Fehlt etwas? Feste Kosten ohne Beleg in Lexware eintragen</h3>
-        <FixpostenFormular />
         <p className="mt-2 text-xs text-muted-foreground">
           Betrag = Schnitt der letzten drei Zahlungen. Bleibt eine Zahlung aus, wandert der Posten nach „Nicht mehr aktiv“.
+        </p>
+      </Kachel>
+
+      <Kachel titel="Kosten ohne Beleg in Lexware" icon={Pencil} ton="gold">
+        <p className="text-sm text-muted-foreground">
+          Was du in Lexware direkt am Bankumsatz buchst (z. B. Miete), kann das Cockpit nicht sehen. Trag es hier einmal ein, dann zählt es überall mit.
+        </p>
+        {vonHand.length > 0 && (
+          <ul className="mt-3 divide-y border-y">
+            {vonHand.map((r) => (
+              <li key={r.schluessel}>
+                <details>
+                  <summary className="flex cursor-pointer items-baseline justify-between gap-2 py-2.5 text-sm">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{r.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {r.rhythmus === EINMALIG.monate ? `einmalig im ${monatText(r.abMonat)}` : `${rhythmusName(r.rhythmus ?? 1)} ab ${monatText(r.abMonat)}${r.bisMonat ? ` bis ${monatText(r.bisMonat)}` : ""}`}
+                        {" · "}ändern
+                      </span>
+                    </span>
+                    <span className="shrink-0 tabular-nums">{centZuEuro(r.manuellCent ?? 0)}</span>
+                  </summary>
+                  <PostenFormular
+                    heute={diesenMonat}
+                    posten={{ schluessel: r.schluessel, name: r.name, betrag: centZuEingabe(r.manuellCent), rhythmus: r.rhythmus ?? 1, art: r.art ?? "FIX", ab: r.abMonat ?? "", bis: r.bisMonat ?? "" }}
+                  />
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h3 className="mt-4 text-sm font-medium">Neu eintragen</h3>
+        <PostenFormular heute={diesenMonat} />
+        <p className="mt-2 text-xs text-muted-foreground">
+          Nur eintragen, was hier noch nicht auftaucht – sonst zählt es doppelt. Ab 2027 den Nettobetrag nehmen.
         </p>
       </Kachel>
 
@@ -242,8 +274,8 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
           </table>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Aus Lexware, nach Belegdatum. Von Hand eingetragene Fixkosten stehen nur oben und sind hier nicht enthalten. „Bleibt übrig“ ist nicht dein
-          Gewinn laut Steuer (Abschreibungen und Privatanteile fehlen).
+          Aus Lexware nach Belegdatum, dazu deine Kosten ohne Beleg. „Bleibt übrig“ ist nicht dein Gewinn laut Steuer, dafür gilt die BWA in Lexware
+          (Anschaffungen zählen dort verteilt über mehrere Jahre).
           {abgleich.letzterLauf &&
             ` Letzter Abgleich: ${abgleich.letzterLauf.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} Uhr.`}
         </p>
@@ -254,7 +286,7 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
           Das Cockpit ordnet nach Kategorie und Regelmäßigkeit ein. Passt etwas nicht, wähl die richtige Kostenart – sie gilt auch für künftige Belege.
         </p>
         {ARTEN.map((a) => {
-          const liste = proArt(a.art);
+          const liste = proArt(a.art).filter((e) => !e.schluessel.startsWith("manuell:"));
           if (!liste.length) return null;
           return (
             <details key={a.art} className="border-t" open={a.art === "FIX"}>
@@ -262,7 +294,7 @@ export default async function KostenPage({ searchParams }: PageProps<"/kosten">)
                 <span>
                   {a.name} <span className="font-normal text-muted-foreground">({liste.length}) · {a.hinweis}</span>
                 </span>
-                <span className="tabular-nums">{centZuEuroRund(jahresSumme(a.art))}</span>
+                <span className="tabular-nums">{centZuEuroRund(liste.reduce((s, e) => s + e.summeCent, 0))}</span>
               </summary>
               <ul className="mb-2 divide-y">
                 {liste.map((e) => (

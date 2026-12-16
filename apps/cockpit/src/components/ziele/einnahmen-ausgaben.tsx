@@ -13,8 +13,8 @@ function Zahl({ name, cent, rot }: { name: string; cent: number; rot?: boolean }
 }
 
 /** Einnahmen und Ausgaben aus Lexware: Summen fürs Jahr und jeder Monat einzeln. */
-export function EinnahmenAusgaben({ monate, bisMonat, stand }: { monate: UmsatzMonatDaten[]; bisMonat: number; stand: Date | null }) {
-  const zeilen = monate.flatMap((m) => (m.lexware ? [{ monat: m.monat, ...m.lexware }] : []));
+export function EinnahmenAusgaben({ monate, vonHand, bisMonat, stand }: { monate: UmsatzMonatDaten[]; vonHand: number[]; bisMonat: number; stand: Date | null }) {
+  const zeilen = monate.flatMap((m) => (m.lexware ? [{ monat: m.monat, ...m.lexware, ausgabenCent: m.lexware.ausgabenCent + vonHand[m.monat - 1] }] : []));
   const s = (feld: "umsatzCent" | "ausgabenCent" | "offenCent" | "ungeprueft") => zeilen.reduce((n, z) => n + z[feld], 0);
   const rest = s("umsatzCent") - s("ausgabenCent");
   const ungeprueft = s("ungeprueft");
@@ -49,7 +49,7 @@ export function EinnahmenAusgaben({ monate, bisMonat, stand }: { monate: UmsatzM
         </tbody>
       </table>
       <p className="text-xs text-muted-foreground">
-        Aus Lexware, nach Belegdatum. Die Differenz ist nicht dein Gewinn laut Steuer (Abschreibungen, Privatanteile und Zahlungsdatum fehlen hier).
+        Aus Lexware nach Belegdatum, dazu deine Kosten ohne Beleg von der Seite „Kosten“. Die Differenz ist nicht dein Gewinn laut Steuer (Abschreibungen, Privatanteile und Zahlungsdatum fehlen hier).
         {ungeprueft > 0 && ` ${ungeprueft === 1 ? "1 Beleg liegt" : `${ungeprueft} Belege liegen`} in Lexware noch unter „Zu prüfen“ und ${ungeprueft === 1 ? "zählt" : "zählen"} erst danach mit.`}
         {stand && ` Letzter Abgleich: ${stand.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} Uhr, sonst alle 6 Stunden.`}
       </p>

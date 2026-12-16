@@ -15,4 +15,7 @@ export const RHYTHMEN = [
 ] as const;
 
 export const istArt = (w: unknown): w is Art => ARTEN.some((a) => a.art === w);
+/** Von Hand geht auch eine einzelne Zahlung. */
+export const EINMALIG = { monate: 0, name: "einmalig" } as const;
+
 export const istRhythmus = (w: number) => RHYTHMEN.some((r) => r.monate === w);
