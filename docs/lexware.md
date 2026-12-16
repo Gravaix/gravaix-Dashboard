@@ -1,0 +1,52 @@
+# Lexware: Belege direkt aus dem Cockpit senden
+
+Das Cockpit findet Rechnungs-PDFs in deinem Postfach und schickt sie auf Knopfdruck an
+Lexware Office. Dort liegen sie unter **Belege → Zu prüfen**. Prüfen und buchen machst du
+weiterhin in Lexware. Die Mail bleibt unverändert im Postfach.
+
+Nötig ist der Tarif **XL** (nur der hat die Schnittstelle „Public API“).
+
+## 1. Schlüssel erstellen (am Mac, im Browser)
+
+1. <https://app.lexware.de/addons/public-api> öffnen und anmelden.
+2. **API-Schlüssel erstellen**, Name z. B. `gravaix-cockpit`.
+3. Schlüssel kopieren und im Passwort-Manager sichern. Er wird nur einmal angezeigt.
+
+Den Schlüssel **nicht** in den Chat, in eine Mail oder ins Repo kopieren.
+Er gilt höchstens 24 Monate. Trag dir einen Termin zum Erneuern ein.
+
+## 2. Schlüssel eintragen (Terminal am Mac)
+
+```bash
+ssh -t celiano@cockpit.gravaix.de '~/gravaix/infra/lexware-schluessel.sh'
+```
+
+Schlüssel einfügen (er bleibt unsichtbar) und Enter drücken. Das Skript testet ihn bei
+Lexware, speichert ihn nur, wenn er funktioniert, und startet Cockpit und Worker neu.
+Später erneuern geht mit demselben Befehl.
+
+## 3. Ausprobieren (im Cockpit unter „Belege“)
+
+1. Unten **Verbindung testen**: Es erscheint der Name deines Lexware-Kontos.
+2. Belege, die du schon selbst hochgeladen hast, mit **Schon drin** abhaken.
+   Was kein Beleg ist (z. B. Lieferschein): **Ignorieren**.
+3. Bei **einem** Beleg auf **An Lexware** tippen und in Lexware unter „Zu prüfen“ nachsehen.
+4. Passt alles, den Rest einzeln senden oder **Alle … offenen senden**.
+
+## Automatik
+
+Nach dem ersten gesendeten Beleg erscheint **Automatik einschalten**. Dann schickt der Worker
+alle 10 Minuten neue Belege von selbst. Das gilt nur für Belege, die **nach** dem Einschalten
+gefunden werden. Ältere gehen weiterhin nur per Klick raus.
+
+Das Cockpit erkennt Rechnungen an Ordner, Betreff und Dateiname. Es kann also auch mal ein
+PDF dabei sein, das kein Beleg ist. Das löschst du dann in Lexware unter „Zu prüfen“.
+
+## Wenn etwas nicht klappt
+
+- **„nimmt den API-Schlüssel nicht an“**: abgelaufen oder gelöscht. Neuen erstellen, Schritt 2.
+- **„braucht den Tarif XL“**: Tarif in Lexware prüfen.
+- **Roter Text am Beleg**: Diese Datei geht nicht, z. B. größer als 5 MB. Von Hand hochladen
+  und **Schon drin** tippen.
+- **Doppelt gesendet?** Dieselbe Datei erkennt Lexware wieder und legt sie nicht noch mal an.
+  Eine Rechnung, die du als anderes PDF oder Foto hochgeladen hast, erkennt es nicht.
