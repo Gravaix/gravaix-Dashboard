@@ -1,4 +1,6 @@
 import "server-only";
+import { betragLesen } from "@/lib/belege/betrag";
+import { belegDatei } from "@/lib/belege/datei";
 import { prisma } from "@/lib/db";
 import { belegeSuchen } from "@/lib/mail/imap";
 
@@ -41,5 +43,17 @@ export async function belegeAbholen() {
       neu += angelegt.count;
     }
   }
+  await betraegeNachtragen();
   return { geprueft: funde.length, neu };
+}
+
+/** Rechnungsbeträge aus den PDFs lesen, jedes PDF nur einmal. */
+async function betraegeNachtragen() {
+  const offen = await prisma.beleg.findMany({ where: { betragGeprueft: false }, orderBy: { id: "desc" }, take: 40 });
+  for (const b of offen) {
+    const datei = await belegDatei(b);
+    // Unlesbare PDFs sind kein Fehler: dann steht eben kein Betrag in der Liste.
+    const betrag = "inhalt" in datei ? await betragLesen(datei.inhalt).catch(() => null) : null;
+    await prisma.beleg.updateMany({ where: { id: b.id }, data: { betragGeprueft: true, betragCent: betrag?.cent ?? null, waehrung: betrag?.waehrung ?? null } });
+  }
 }

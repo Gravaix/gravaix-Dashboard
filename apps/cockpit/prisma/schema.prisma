@@ -423,6 +423,11 @@ model Beleg {
   uid        Int
   status     BelegStatus @default(OFFEN)
   erledigtAm DateTime?
+  /// Rechnungsbetrag aus dem PDF (leer = nicht erkannt), nur zur Anzeige
+  betragCent     Int?
+  waehrung       String?
+  /// PDF wurde schon nach dem Betrag durchsucht
+  betragGeprueft Boolean @default(false)
   /// Beleg-Nummer in Lexware, wenn das Cockpit ihn hochgeladen hat
   lexwareId     String?
   lexwareAm     DateTime?

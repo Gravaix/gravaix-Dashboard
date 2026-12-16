@@ -30,6 +30,10 @@ function vor(d: Date) {
   return `vor ${Math.round(min / 1440)} Tagen`;
 }
 
+function betrag(cent: number, waehrung: string | null) {
+  return (cent / 100).toLocaleString("de-DE", { style: "currency", currency: waehrung ?? "EUR" });
+}
+
 function StatusKnopf({ id, status, children, titel, variant = "outline" }: { id: number; status: BelegStatus; children: React.ReactNode; titel: string; variant?: "outline" | "ghost" }) {
   return (
     <form action={belegStatus}>
@@ -101,9 +105,16 @@ export default async function BelegePage({ searchParams }: PageProps<"/belege">)
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline justify-between gap-2 text-sm">
                   <span className="truncate font-medium">{b.absender}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{kurzDatum(b.datum)}</span>
+                  {b.betragCent !== null ? (
+                    <span className="shrink-0 text-base font-semibold tabular-nums">{betrag(b.betragCent, b.waehrung)}</span>
+                  ) : (
+                    b.betragGeprueft && <span className="shrink-0 text-xs text-muted-foreground">Betrag siehe PDF</span>
+                  )}
                 </p>
-                <p className="truncate text-sm text-muted-foreground">{b.betreff}</p>
+                <p className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
+                  <span className="truncate">{b.betreff}</span>
+                  <span className="shrink-0 text-xs tabular-nums">{kurzDatum(b.datum)}</span>
+                </p>
                 <a href={`/api/belege/${b.id}`} target="_blank" rel="noopener" className="text-xs text-brand hover:underline">
                   {b.dateiname} · {groesse(b.groesse)}
                 </a>
