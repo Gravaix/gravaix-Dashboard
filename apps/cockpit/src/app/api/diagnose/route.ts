@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/db";
+import { lexwareEingerichtet } from "@/lib/lexware/client";
 import { hauptOrdner } from "@/lib/mail/imap";
 import { pushEingerichtet } from "@/lib/push/senden";
 import { jobStand } from "@/lib/worker/status";
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
       laeuftSeit: new Date(Date.now() - process.uptime() * 1000).toISOString(),
       eingerichtet: {
         postfach: !!process.env.MAIL_USER && !!process.env.MAIL_PASSWORD,
+        lexware: lexwareEingerichtet(),
         push: pushEingerichtet(),
         kalender: !!process.env.RADICALE_PASSWORD,
       },

@@ -36,6 +36,8 @@ services:
       RADICALE_URL: http://radicale:5232
       RADICALE_USER: ${RADICALE_USER:-celiano}
       RADICALE_PASSWORD: ${RADICALE_PASSWORD:-}
+      # Lexware Office (Belege senden per Klick). Leer = aus. Anleitung: docs/lexware.md
+      LEXWARE_API_KEY: ${LEXWARE_API_KEY:-}
       # Push-Hinweise ans iPhone (leer = aus). Anleitung: docs/push.md
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
@@ -73,6 +75,8 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       KI_MODELL: ${KI_MODELL:-}
       KI_MAX_PRO_TAG: ${KI_MAX_PRO_TAG:-}
+      # Lexware Office (Belege automatisch senden, nur wenn im Cockpit eingeschaltet)
+      LEXWARE_API_KEY: ${LEXWARE_API_KEY:-}
       # Push-Hinweise (gleiche Schlüssel wie beim Cockpit)
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}

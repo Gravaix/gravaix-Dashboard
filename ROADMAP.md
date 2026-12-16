@@ -71,7 +71,7 @@ Mails werden weiterhin nie ohne Celianos Klick versendet.
 - [ ] Neue Optik wie eine iPhone-App: hell am Tag, dunkel am Abend (folgt der iPhone-Einstellung), Gold nur als Akzent, gruppierte Listen, unten 5 Punkte mit „Mehr“. Schritt 1: Grundlage, „Heute“, „Aufträge“, „Mehr“. Schritt 2: Auftrag, Pakete. Schritt 3: Mails (Postfächer wie Apple Mail) und Kunden (wie Kontakte). Weiter: übrige Seiten
 - [ ] KI-Sortierung: Claude wählt für jede neue Mail im Posteingang den Ordner (auch Systemmails), verschiebt nur bei sicherer Wahl, Rückgängig sperrt den Absender für diesen Ordner, Hinweis im Mail-Kasten
 - [ ] Antwortentwürfe zu Anfragen, Versand nur per Klick
-- [ ] Lexware Office (ab Januar 2027, Tarif XL mit Public API): Eingangsrechnungen automatisch als Beleg hochladen, Rechnungsumsatz ins Ziele-Dashboard
+- [ ] Lexware Office (ab Januar 2027, Tarif XL mit Public API): Eingangsrechnungen per Klick oder automatisch als Beleg hochladen (fertig, Anleitung: `docs/lexware.md`), später Rechnungsumsatz ins Ziele-Dashboard
 - [ ] Angebote als PDF: Firmendaten unter Einstellungen, Angebot aus dem Auftrag (Positionen, Nummer AN-JJJJ-NNN, MwSt.-Umschaltung), PDF mit Briefkopf, per Mail mit Anhang (nur per Klick) (Anleitung: `docs/angebote.md`)
 - [ ] Kundenkartei: Kunden automatisch aus Aufträgen, Kontakt, Anschrift für Angebote, Umsatz, Zusammenführen (Anleitung: `docs/kunden.md`)
 - [ ] Angebote nachfassen: Status offen/angenommen/abgelehnt, Erinnerung nach 7 Tagen in „Heute zu tun“, vorbereitete Erinnerungsmail, Übersicht mit Annahmequote

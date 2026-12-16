@@ -6,6 +6,7 @@
 // wird nach festen Regeln (Rechnungen, übernommene Mail-Regeln, Newsletter) und von der KI
 // (Kundenanfragen; andere Mails nur, wenn sie sich beim Ordner sicher ist) – jede Verschiebung
 // steht im Protokoll und lässt sich zurücknehmen.
+// Belege (Rechnungs-PDFs) gehen nur an Lexware, wenn Celiano die Automatik eingeschaltet hat.
 // Aufträge legt Celiano selbst an. Pakete werden nur aus Mails gelesen, bei den Paketdiensten
 // wird nichts abgefragt.
 //
@@ -13,6 +14,8 @@
 // Einmal alles laufen lassen und beenden (zum Testen):  npm run worker -- --einmal
 import { belegeAbholen } from "@/lib/belege/abholen";
 import { prisma } from "@/lib/db";
+import { automatischSenden } from "@/lib/lexware/belege";
+import { lexwareEingerichtet } from "@/lib/lexware/client";
 import { deadlinesAbgleichen } from "@/lib/kalender/deadlines";
 import { MailNichtEingerichtet } from "@/lib/mail/imap";
 import { posteingangSortieren, regelnLernen } from "@/lib/mail/regeln";
@@ -36,6 +39,13 @@ const AUFGABEN: Record<JobName, () => Promise<string>> = {
       if (fehler instanceof MailNichtEingerichtet) return "Postfach nicht eingerichtet – übersprungen";
       throw fehler;
     }
+  },
+  async lexware() {
+    if (!lexwareEingerichtet()) return "Lexware nicht verbunden – übersprungen";
+    const r = await automatischSenden();
+    if (!r) return "Automatik aus – Belege gehen nur per Klick raus";
+    const fehler = r.fehler ? `, ${r.fehler} nicht angenommen (Grund steht am Beleg)` : "";
+    return `${r.gesendet === 1 ? "1 Beleg" : `${r.gesendet} Belege`} gesendet${fehler}`;
   },
   async kalender() {
     try {

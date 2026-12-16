@@ -423,12 +423,26 @@ model Beleg {
   uid        Int
   status     BelegStatus @default(OFFEN)
   erledigtAm DateTime?
+  /// Beleg-Nummer in Lexware, wenn das Cockpit ihn hochgeladen hat
+  lexwareId     String?
+  lexwareAm     DateTime?
+  /// Grund, warum Lexware diese Datei nicht annimmt
+  lexwareFehler String?
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 
   @@unique([mailId, anhangNr])
   @@index([status, datum])
   @@map("beleg")
+}
+
+/// Lexware Office: genau eine Zeile. autoSeit leer = Automatik aus, sonst gehen Belege ab diesem Zeitpunkt von selbst raus.
+model LexwareEinstellung {
+  id        Int       @id @default(1)
+  autoSeit  DateTime?
+  updatedAt DateTime  @updatedAt
+
+  @@map("lexware_einstellung")
 }
 
 /// Lebenszeichen des Workers: wann lief welche Aufgabe zuletzt, und ging es gut?
