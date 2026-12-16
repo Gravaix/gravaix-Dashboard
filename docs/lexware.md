@@ -60,8 +60,8 @@ PDF dabei sein, das kein Beleg ist. Das löschst du dann in Lexware unter „Zu 
 ## Umsatz und Ausgaben unter „Ziele“
 
 Das Cockpit liest alle 6 Stunden die Belege ab 2026 aus Lexware (nur lesen, in Lexware ändert
-sich nichts). Sofort geht es mit **Ziele → Lexware abgleichen**. Gespeichert werden nur Beträge
-und Datum, keine Namen.
+sich nichts). Sofort geht es mit **Ziele → Lexware abgleichen**. Gespeichert werden Beträge,
+Datum und bei Ausgaben Lieferant und Kategorie, aber keine Kundennamen.
 
 - **Einnahmen** = Rechnungen und Einnahmenbelege (SumUp, eBay …) minus Gutschriften, nach
   Belegdatum, auch wenn sie noch nicht bezahlt sind.
@@ -70,3 +70,15 @@ und Datum, keine Namen.
   und Belege unter „Zu prüfen“.
 - Erledigte Aufträge zählen ab 2026 nicht zusätzlich, sonst wäre der Umsatz doppelt.
 - Bis Ende 2026 sind es die vollen Beträge (Kleinunternehmer), ab 2027 die Nettobeträge.
+
+## Seite „Kosten“
+
+Teilt deine Ausgaben aus Lexware automatisch ein: **Fixkosten** (Abos, Versicherungen, Beiträge),
+**variable Kosten** (Ware, Verpackung, Porto, Gebühren), **Werbung & Sonstiges** und
+**Anschaffungen** (Maschinen, Möbel).
+
+- Falsch eingeordnet? Unten unter „Einordnung ändern“ die richtige Kostenart wählen. Das gilt auch
+  für künftige Belege dieses Lieferanten in dieser Kategorie.
+- Feste Kosten ohne Beleg in Lexware (z. B. Miete) trägst du oben von Hand ein.
+- Ein Abo gilt als fix, sobald es in mindestens zwei Monaten bezahlt wurde. Bleibt die Zahlung
+  aus, steht es unter „Nicht mehr aktiv“ und zählt nicht mehr mit.

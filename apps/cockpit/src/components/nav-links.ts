@@ -1,5 +1,6 @@
 import {
   Calculator,
+  Coins,
   CalendarDays,
   ClipboardList,
   FileCheck,
@@ -38,6 +39,7 @@ export const mehrLinks = [
   { href: "/lager", label: "Lager", icon: Package, farbe: "bg-[#8E8E93]" },
   { href: "/belege", label: "Belege", icon: Receipt, farbe: "bg-[#34C759]" },
   { href: "/ziele", label: "Ziele & Umsatz", icon: Target, farbe: "bg-[#5856D6]" },
+  { href: "/kosten", label: "Kosten", icon: Coins, farbe: "bg-[#FF9500]" },
 ] as const;
 
 export const einstellungenLink = { href: "/einstellungen", label: "Einstellungen", icon: Settings, farbe: "bg-[#8E8E93]" } as const;
